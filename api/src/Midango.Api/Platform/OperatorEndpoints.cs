@@ -10,6 +10,12 @@ namespace Midango.Api.Platform;
 public static class OperatorEndpoints
 {
     public sealed record ActResponse(string AccessToken, DateTimeOffset ExpiresAt, Guid VenueId, string NameEn, string NameAr);
+    public sealed record VenueCourtDto(string NameEn, string NameAr, string SportEn, string SportAr, bool Indoor, decimal HourlyPrice, bool Active);
+    public sealed record VenueStaffDto(Guid Id, string DisplayName, string Email, StaffRole Role, bool Active);
+    public sealed record VenueDetailDto(
+        Guid Id, string NameEn, string NameAr, string? AddressEn, string? AddressAr, bool Published, bool Suspended,
+        string CurrencyCode, string TimeZoneId, decimal VatPercent, DateTimeOffset CreatedAt,
+        List<VenueCourtDto> Courts, List<VenueStaffDto> Staff);
     public sealed record OperatorActionDto(DateTimeOffset At, string OperatorName, string Method, string Path, int Status);
 
     /// The audit log: every change an operator makes, inside a venue (acting token) or anywhere in /admin,
@@ -89,6 +95,24 @@ public static class OperatorEndpoints
             venue.Suspended = false; // stays unpublished until someone publishes it
             await db.SaveChangesAsync(ct);
             return Results.Ok(new VenueSummary(venue.Id, venue.NameEn, venue.NameAr, venue.Published, venue.Suspended));
+        });
+
+        // One venue at a glance for the operator's venue page; photos come from /media, money from accounting.
+        venues.MapGet("/{id:guid}", async (Guid id, MidangoDb db, CancellationToken ct) =>
+        {
+            var v = await db.Venues.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+            if (v is null) return ApiErrors.Fail(404, "Venue not found.");
+            var courts = await db.Courts.AsNoTracking().Where(c => c.VenueId == id)
+                .Join(db.SportCategories, c => c.CategoryId, k => k.Id, (c, k) => new { c, k })
+                .OrderBy(x => x.c.SortOrder).ThenBy(x => x.c.NameEn)
+                .Select(x => new VenueCourtDto(x.c.NameEn, x.c.NameAr, x.k.NameEn, x.k.NameAr, x.c.Indoor, x.c.HourlyPrice, x.c.Active))
+                .ToListAsync(ct);
+            var staff = await db.Staff.AsNoTracking().Where(s => s.VenueId == id)
+                .OrderBy(s => s.Role).ThenBy(s => s.DisplayName)
+                .Select(s => new VenueStaffDto(s.Id, s.DisplayName, s.Email, s.Role, s.Active))
+                .ToListAsync(ct);
+            return Results.Ok(new VenueDetailDto(v.Id, v.NameEn, v.NameAr, v.AddressEn, v.AddressAr, v.Published, v.Suspended,
+                v.CurrencyCode, v.TimeZoneId, v.VatPercent, v.CreatedAt, courts, staff));
         });
 
         venues.MapGet("/{id:guid}/actions", async (Guid id, MidangoDb db, CancellationToken ct) =>

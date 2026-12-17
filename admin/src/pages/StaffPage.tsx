@@ -109,7 +109,12 @@ export function StaffPage() {
                                 destructive: true,
                                 run: () => setActive(member, false),
                               })
-                            : void setActive(member, true)
+                            : ask.confirm({
+                                title: t('reactivateTitle', { name: member.displayName }),
+                                body: t('reactivateConfirm', { name: member.displayName }),
+                                action: t('reactivate'),
+                                run: () => setActive(member, true),
+                              })
                         }
                       >
                         {member.active ? t('deactivate') : t('reactivate')}

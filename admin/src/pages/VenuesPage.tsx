@@ -1,10 +1,10 @@
-import { dateLocale } from '../lib/locale';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { ListToolbar, matches, useInitialQuery } from '../components/ListToolbar';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
 import { RowMenu } from '../components/RowMenu';
@@ -13,7 +13,7 @@ import { Pill } from '../components/Pill';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
-import type { OperatorAction, Photo, VenueSummary } from '../lib/types';
+import type { Photo, VenueSummary } from '../lib/types';
 import { useLoad } from '../lib/useLoad';
 import { useToast } from '../lib/useToast';
 import type { MessageKey } from '../locales/en';
@@ -40,7 +40,7 @@ export function VenuesPage() {
   const venues = useLoad(() => api<VenueSummary[]>('/admin/venues'));
   const [creating, setCreating] = useState(false);
   const [managerFor, setManagerFor] = useState<VenueSummary | null>(null);
-  const [suspending, setSuspending] = useState<VenueSummary | null>(null);
+  const ask = useConfirm();
   const [mediaFor, setMediaFor] = useState<VenueSummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { openVenue } = useAuth();
@@ -85,7 +85,6 @@ export function VenuesPage() {
       toast.show('error', errorText(err));
     } finally {
       setBusyId(null);
-      setSuspending(null);
     }
   }
 
@@ -123,13 +122,14 @@ export function VenuesPage() {
           <tbody>
             {shown.map((venue) => (
               <tr key={venue.id}>
-                <td>{venue.nameEn}</td>
+                <td>
+                  <Link to={`/venues/${venue.id}`}>{venue.nameEn}</Link>
+                </td>
                 <td dir="rtl" lang="ar">
                   {venue.nameAr}
                 </td>
                 <td>
                   <VenueStatus venue={venue} />
-                  <OperatorLog venueId={venue.id} />
                 </td>
                 <td className="row-actions">
                   <Button
@@ -146,8 +146,30 @@ export function VenuesPage() {
                       { label: t('photos'), onSelect: () => setMediaFor(venue) },
                       { label: t('addManager'), onSelect: () => setManagerFor(venue) },
                       venue.suspended
-                        ? { label: t('unsuspend'), disabled: busyId === venue.id, onSelect: () => void setSuspended(venue, false) }
-                        : { label: t('suspend'), danger: true, disabled: busyId === venue.id, onSelect: () => setSuspending(venue) },
+                        ? {
+                            label: t('unsuspend'),
+                            disabled: busyId === venue.id,
+                            onSelect: () =>
+                              ask.confirm({
+                                title: t('unsuspendTitle', { venue: name(venue) }),
+                                body: t('unsuspendConfirm'),
+                                action: t('unsuspend'),
+                                run: () => setSuspended(venue, false),
+                              }),
+                          }
+                        : {
+                            label: t('suspend'),
+                            danger: true,
+                            disabled: busyId === venue.id,
+                            onSelect: () =>
+                              ask.confirm({
+                                title: t('suspendTitle', { venue: name(venue) }),
+                                body: t('suspendConfirm'),
+                                action: t('suspend'),
+                                destructive: true,
+                                run: () => setSuspended(venue, true),
+                              }),
+                          },
                     ]}
                   />
                 </td>
@@ -194,80 +216,16 @@ export function VenuesPage() {
         )}
       </Dialog>
 
-      <Dialog
-        open={suspending !== null}
-        title={t('suspendTitle', { venue: suspending ? name(suspending) : '' })}
-        onClose={() => setSuspending(null)}
-      >
-        {suspending && (
-          <div className="dialog-form">
-            <p>{t('suspendConfirm')}</p>
-            <div className="form-actions">
-              <Button variant="secondary" onClick={() => setSuspending(null)}>
-                {t('cancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={busyId === suspending.id}
-                onClick={() => void setSuspended(suspending, true)}
-              >
-                {t('suspend')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
+      {ask.view}
       {toast.view}
     </div>
   );
 }
 
-function VenueStatus({ venue }: { venue: VenueSummary }) {
+export function VenueStatus({ venue }: { venue: VenueSummary }) {
   const { t } = useI18n();
   if (venue.suspended) return <Pill tone="warning">{t('venueSuspendedStatus')}</Pill>;
   return venue.published ? <Pill tone="success">{t('venuePublishedStatus')}</Pill> : <Pill>{t('venueDraftStatus')}</Pill>;
-}
-
-/** The latest changes operators made inside this venue, fetched the first time it is opened. */
-function OperatorLog({ venueId }: { venueId: string }) {
-  const { t, lang } = useI18n();
-  const [actions, setActions] = useState<OperatorAction[]>();
-  const [error, setError] = useState<string>();
-
-  function load() {
-    if (actions) return;
-    api<OperatorAction[]>(`/admin/venues/${venueId}/actions`).then(setActions, (err: unknown) => setError(errorText(err)));
-  }
-
-  // `at` is UTC; Intl shows it in the viewer's local time.
-  const when = new Intl.DateTimeFormat(dateLocale(lang), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-
-  return (
-    <details className="operator-log" onToggle={(e) => e.currentTarget.open && load()}>
-      <summary>{t('operatorChanges')}</summary>
-      {error ? (
-        <Notice tone="error">{error}</Notice>
-      ) : !actions ? (
-        <p className="muted">{t('loading')}</p>
-      ) : actions.length === 0 ? (
-        <p className="muted">{t('noOperatorChanges')}</p>
-      ) : (
-        <ul>
-          {actions.map((a, i) => (
-            <li key={i}>
-              {when.format(new Date(a.at))} · {a.operatorName} ·{' '}
-              <bdi dir="ltr">
-                {a.method} {a.path} → {a.status}
-              </bdi>
-            </li>
-          ))}
-        </ul>
-      )}
-    </details>
-  );
 }
 
 function NewVenueForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: () => void }) {
@@ -323,7 +281,7 @@ function NewVenueForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: ()
 }
 
 /** The team edits any venue's logo and photos here, without opening the venue as its manager. */
-function VenueMedia({ venueId }: { venueId: string }) {
+export function VenueMedia({ venueId }: { venueId: string }) {
   const { t } = useI18n();
   const base = `/admin/venues/${venueId}`;
   const media = useLoad(() => api<{ logoUrl: string | null; photos: Photo[] }>(`${base}/media`));

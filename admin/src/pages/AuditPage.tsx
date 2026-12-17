@@ -11,38 +11,9 @@ import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import type { AuditEntry, Paged } from '../lib/types';
 import { useLoad } from '../lib/useLoad';
-import type { MessageKey } from '../locales/en';
+import { describe } from '../lib/auditActions';
 
 const PAGE_SIZE = 50;
-
-/** Plain words for the common changes; anything else shows its path only. First match wins. */
-const ACTIONS: [string, RegExp, MessageKey][] = [
-  ['PUT', /^\/admin\/accounting\/venues\/[^/]+\/plan$/, 'auditFeePlan'],
-  ['PUT', /^\/admin\/accounting\/statements\//, 'auditPaidStatus'],
-  ['PUT', /^\/admin\/settings\/billing$/, 'auditCommission'],
-  ['PUT', /^\/admin\/settings$/, 'auditRules'],
-  ['POST', /^\/admin\/team$/, 'auditTeamAdded'],
-  ['PUT', /^\/admin\/team\/[^/]+$/, 'auditTeamChanged'],
-  ['POST', /\/reset-password$/, 'auditPasswordReset'],
-  ['POST', /^\/admin\/venues$/, 'auditVenueCreated'],
-  ['POST', /^\/admin\/venues\/[^/]+\/act$/, 'auditVenueOpened'],
-  ['POST', /^\/admin\/venues\/[^/]+\/suspend$/, 'auditVenueSuspended'],
-  ['POST', /^\/admin\/venues\/[^/]+\/unsuspend$/, 'auditVenueUnsuspended'],
-  ['POST', /^\/admin\/venues\/[^/]+\/staff$/, 'auditStaffAdded'],
-  ['*', /^\/admin\/(categories|features)/, 'auditSports'],
-  ['*', /^\/admin\/(app-content|broadcasts)/, 'auditAppContent'],
-  ['*', /^\/admin\/site-content/, 'auditWebsite'],
-  ['*', /^\/admin\/legal/, 'auditLegal'],
-  ['*', /^\/admin\/leads/, 'auditLead'],
-  ['*', /^\/admin\/customers/, 'auditCustomer'],
-  ['*', /^\/venue\/tournaments/, 'auditVenueTournaments'],
-  ['*', /^\/venue\/bookings/, 'auditVenueBookings'],
-  ['*', /^\/venue\//, 'auditVenueSetup'],
-];
-
-function describe(method: string, path: string): MessageKey | null {
-  return ACTIONS.find(([m, re]) => (m === '*' || m === method) && re.test(path))?.[2] ?? null;
-}
 
 /** Every change a Midango operator made, newest first. Searching asks the server (the log is paged). */
 export function AuditPage() {
@@ -124,7 +95,7 @@ function AuditTable(props: { q: string; page: number; setPage: (p: number) => vo
                 </td>
                 <td>
                   {a.venueId && a.venueNameEn ? (
-                    <Link to={`/venues?q=${encodeURIComponent(a.venueNameEn)}`}>
+                    <Link to={`/venues/${a.venueId}`}>
                       {name({ nameEn: a.venueNameEn, nameAr: a.venueNameAr ?? a.venueNameEn })}
                     </Link>
                   ) : (

@@ -49,11 +49,11 @@ export function Topbar() {
   return (
     <header className="topbar">
       <nav className="crumbs" aria-label={t('breadcrumb')}>
-        {here && !here.single && (
+        {/* Only on a detail page (a venue, a customer…): a way back to its list. A list page's title already says where you are. */}
+        {here && pathname !== here.item.to && (
           <>
-            <span>{t(here.group)}</span>
+            <Link to={here.item.to}>{t(here.item.label)}</Link>
             <ChevronRight aria-hidden size={14} className="flip-rtl" />
-            <span aria-current="page">{t(here.item.label)}</span>
           </>
         )}
       </nav>

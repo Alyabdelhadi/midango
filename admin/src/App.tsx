@@ -30,6 +30,7 @@ import { TournamentPage } from './pages/TournamentPage';
 import { TournamentsPage } from './pages/TournamentsPage';
 import { VenuePage } from './pages/venue/VenuePage';
 import { VenuesPage } from './pages/VenuesPage';
+import { VenueDetailPage } from './pages/VenueDetailPage';
 import { WebsitePage } from './pages/WebsitePage';
 import { Styleguide } from './Styleguide';
 
@@ -116,6 +117,14 @@ const router = createBrowserRouter(
                   element={
                     <RequireRole roles={['PlatformOperator']} ops={SUPPORT}>
                       <VenuesPage />
+                    </RequireRole>
+                  }
+                />
+                <Route
+                  path="venues/:id"
+                  element={
+                    <RequireRole roles={['PlatformOperator']} ops={SUPPORT}>
+                      <VenueDetailPage />
                     </RequireRole>
                   }
                 />

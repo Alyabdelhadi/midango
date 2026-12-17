@@ -132,7 +132,12 @@ export function TeamPage() {
                                     destructive: true,
                                     run: () => update(m, { active: false }),
                                   })
-                                : void update(m, { active: true })
+                                : ask.confirm({
+                                    title: t('reactivateTitle', { name: m.displayName }),
+                                    body: t('reactivateConfirm', { name: m.displayName }),
+                                    action: t('activate'),
+                                    run: () => update(m, { active: true }),
+                                  })
                             }
                           >
                             {t(m.active ? 'deactivate' : 'activate')}

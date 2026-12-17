@@ -38,6 +38,23 @@ export type Category = {
 export type VenueSummary = { id: string; nameEn: string; nameAr: string; published: boolean; suspended: boolean };
 
 /** A change an operator made while the venue was open. `at` is UTC. */
+/** GET /admin/venues/{id}. */
+export type VenueDetail = {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  addressEn: string | null;
+  addressAr: string | null;
+  published: boolean;
+  suspended: boolean;
+  currencyCode: string;
+  timeZoneId: string;
+  vatPercent: number;
+  createdAt: string;
+  courts: { nameEn: string; nameAr: string; sportEn: string; sportAr: string; indoor: boolean; hourlyPrice: number; active: boolean }[];
+  staff: { id: string; displayName: string; email: string; role: 'VenueManager' | 'DeskStaff'; active: boolean }[];
+};
+
 export type OperatorAction = { at: string; operatorName: string; method: string; path: string; status: number };
 
 export type Day = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';

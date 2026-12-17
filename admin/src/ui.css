@@ -38,7 +38,18 @@
 .shell-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 14px; border-block-end: 1px solid var(--mg-line); }
 .shell-brand span { display: grid; font: 700 17px/1.1 var(--mg-font-display); color: var(--mg-navy); }
 .shell-brand small { font: 600 11px/1.4 var(--mg-font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mg-muted); }
-.shell-groups { display: grid; align-content: start; gap: 14px; padding-block-start: 6px; }
+.shell-groups {
+  display: grid; align-content: start; gap: 10px; padding-block-start: 6px;
+  /* A soft shadow at the top or bottom edge only while there is more menu to scroll to. */
+  background:
+    linear-gradient(var(--mg-white) 30%, transparent) center top,
+    linear-gradient(transparent, var(--mg-white) 70%) center bottom,
+    linear-gradient(rgb(var(--mg-shadow) / 0.12), transparent) center top,
+    linear-gradient(transparent, rgb(var(--mg-shadow) / 0.12)) center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 32px, 100% 32px, 100% 10px, 100% 10px;
+  background-attachment: local, local, scroll, scroll;
+}
 .shell-group { display: grid; gap: 2px; }
 .shell-group-label {
   margin: 0 0 4px; padding-inline: 10px;
@@ -46,7 +57,7 @@
 }
 .shell-link {
   position: relative; display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px; border-radius: var(--mg-radius);
+  padding: 6px 10px; border-radius: var(--mg-radius);
   color: var(--mg-slate); text-decoration: none; font: 500 14px/20px var(--mg-font-ui);
 }
 .shell-link svg { color: var(--mg-muted); }
@@ -99,6 +110,8 @@
 }
 .crumbs { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font: var(--mg-text-label); color: var(--mg-muted); }
 .crumbs [aria-current] { color: var(--mg-navy); }
+.crumbs a { color: var(--mg-slate); text-decoration: none; }
+.crumbs a:hover { color: var(--mg-navy); text-decoration: underline; }
 .topbar-search {
   display: flex; align-items: center; gap: 8px; width: min(380px, 40vw); height: 40px; padding-inline: 12px;
   border: 1px solid var(--mg-line); border-radius: var(--mg-radius); background: var(--mg-cloud);
@@ -768,3 +781,18 @@ details[open] summary { margin-bottom: 8px; }
 .banner-thumb { width: 96px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; border: 1px solid var(--mg-line); }
 .banner-preview { width: 192px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; border: 1px solid var(--mg-line); }
 .store-links dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Venue page (operator) */
+.detail-meta { display: flex; align-items: center; gap: 12px; margin-block-start: -14px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; align-items: start; }
+.card-title { margin: 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; margin: 0; }
+.facts dt { color: var(--mg-muted); font: var(--mg-text-label); }
+.facts dd { margin: 0; color: var(--mg-navy); }
+.facts dd.numeric { font-variant-numeric: tabular-nums; }
+.history { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.history li { display: grid; gap: 2px; padding-block: 10px; border-block-start: 1px solid var(--mg-line); }
+.history li:first-child { border-block-start: 0; padding-block-start: 0; }
+.history-what { display: flex; align-items: center; gap: 8px; color: var(--mg-navy); font: var(--mg-text-label); }
+.history-tech summary { cursor: pointer; font: var(--mg-text-caption); color: var(--mg-muted); width: fit-content; }
+.history-tech code { font-size: 12px; color: var(--mg-slate); }
