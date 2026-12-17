@@ -29,7 +29,6 @@ export function VenuesPage() {
   const venues = useLoad(() => api<VenueSummary[]>('/admin/venues'));
   const [creating, setCreating] = useState(false);
   const [managerFor, setManagerFor] = useState<VenueSummary | null>(null);
-  const [notice, setNotice] = useState<string>();
   const [suspending, setSuspending] = useState<VenueSummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { openVenue } = useAuth();
@@ -76,8 +75,8 @@ export function VenuesPage() {
   return (
     <div className="page">
       <PageHeader title={t('navVenues')} action={<Button onClick={() => setCreating(true)}>{t('newVenue')}</Button>} />
-      {notice && <Notice tone="success">{notice}</Notice>}
       {venues.error && <Notice tone="error">{venues.error}</Notice>}
+      {!list && !venues.error && <p className="page-loading">{t('loading')}</p>}
       {list?.length === 0 && <p className="empty">{t('noVenues')}</p>}
       {list && list.length > 0 && (
         <ListToolbar
@@ -149,6 +148,7 @@ export function VenuesPage() {
           onSaved={() => {
             setCreating(false);
             venues.reload();
+            toast.show('success', t('venueCreated'));
           }}
         />
       </Dialog>
@@ -165,7 +165,7 @@ export function VenuesPage() {
             onCancel={() => setManagerFor(null)}
             onSaved={() => {
               setManagerFor(null);
-              setNotice(t('managerAdded'));
+              toast.show('success', t('managerAdded'));
             }}
           />
         )}

@@ -10,7 +10,8 @@ import { formatDay } from '../lib/time';
 import type { Overview, OverviewDay } from '../lib/types';
 import { useLoad } from '../lib/useLoad';
 import { localToday, useGreeting } from '../lib/greeting';
-import { initials } from '../layout/nav';
+import { initials, navMatch } from '../layout/nav';
+import { useAuth } from '../lib/auth';
 import type { MessageKey } from '../locales/en';
 
 /** Validated categorical slots (dataviz reference palette), assigned in fixed order. "Other" is neutral gray. */
@@ -38,6 +39,9 @@ export function OverviewPage() {
 function OverviewBody({ query, period }: { query: string; period: Period }) {
   const { t, money, name, lang } = useI18n();
   const periodLabel = usePeriodLabel();
+  const { staff } = useAuth();
+  // Content and Finance see the count but can't open Leads.
+  const canSeeLeads = !!staff && navMatch(staff, '/leads') !== null;
   const res = useLoad(() => api<Overview>(`/admin/overview?${query}`));
   if (res.error) return <Notice tone="error">{res.error}</Notice>;
   if (!res.data) return <p className="page-loading">{t('loading')}</p>;
@@ -194,7 +198,7 @@ function OverviewBody({ query, period }: { query: string; period: Period }) {
             <Fact label={t('tileCustomers')} value={o.customers} />
             <Fact
               label={t('tileLeadsWaiting')}
-              value={o.leadsWaiting > 0 ? <Link to="/leads">{o.leadsWaiting}</Link> : 0}
+              value={o.leadsWaiting > 0 && canSeeLeads ? <Link to="/leads">{o.leadsWaiting}</Link> : o.leadsWaiting}
             />
           </dl>
         </section>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -119,6 +120,8 @@ function TextsCard({ content, change }: { content: SiteContent; change: Change }
   const [busy, setBusy] = useState(false);
 
   const changed = content.texts.filter((x) => draft[x.key].en !== x.en || draft[x.key].ar !== x.ar);
+  // The page's only router blocker: FAQ and contact save straight from their own small forms.
+  const unsaved = useUnsavedGuard(changed.length > 0);
   const groupOf = (key: string) => GROUPS.find((g) => g.prefixes.includes(key.split('.')[0]))?.label ?? 'groupOther';
   // Seed order, split into sections; a section lists its keys in the order the API sends them.
   const sections = [...GROUPS.map((g) => g.label), 'groupOther' as const]
@@ -195,6 +198,7 @@ function TextsCard({ content, change }: { content: SiteContent; change: Change }
           </Button>
         </div>
       </form>
+      {unsaved}
     </section>
   );
 }

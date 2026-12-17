@@ -629,6 +629,7 @@ function BroadcastCard({ show }: { show: Show }) {
 
       <h3 className="media-subhead">{t('broadcastHistory')}</h3>
       {history.error && <Notice tone="error">{history.error}</Notice>}
+      {!history.data && !history.error && <p className="page-loading">{t('loading')}</p>}
       {history.data &&
         (history.data.length === 0 ? (
           <p className="empty">{t('noBroadcasts')}</p>

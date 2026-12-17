@@ -115,8 +115,10 @@ export function DeskPage() {
       <p className="desk-summary">
         {t('cashSummary', { taken: money(d.cashCollected, d.currency), expected: money(d.cashExpected, d.currency) })}
       </p>
-      <TournamentsToday key={`t|${d.date}|${version}`} date={d.date} />
-      <DeskLists key={`${d.date}|${version}`} date={d.date} onOpen={setOpenBooking} onDone={done} />
+      {/* Keyed by date only: a refresh reloads in place, so lists don't flash "Loading…" and an open
+          "Earlier" stays open. Tournaments load once per day here; their own page has the live counts. */}
+      <TournamentsToday key={`t|${d.date}`} date={d.date} />
+      <DeskLists key={d.date} date={d.date} version={version} onOpen={setOpenBooking} onDone={done} />
 
       <BookingPanel booking={openBooking} onDone={done} onClose={() => setOpenBooking(undefined)} />
       {walkIn && (
@@ -129,17 +131,24 @@ export function DeskPage() {
 
 function DeskLists({
   date,
+  version,
   onOpen,
   onDone,
 }: {
   date: string;
+  /** Bumped by the page's 30 s timer and after every action. */
+  version: number;
   onOpen: (b: StaffBooking) => void;
   onDone: (message: string, undo?: Undo) => void;
 }) {
   const { t } = useI18n();
   const list = useLoad(() => api<StaffBooking[]>(`/venue/bookings?from=${date}`));
-  if (list.error) return <Notice tone="error">{list.error}</Notice>;
-  if (!list.data) return <p className="page-loading">{t('loading')}</p>;
+  const reload = list.reload;
+  // useLoad keeps the last data while reloading, so the lists stay on screen.
+  useEffect(() => {
+    if (version > 0) reload();
+  }, [version, reload]);
+  if (!list.data) return list.error ? <Notice tone="error">{list.error}</Notice> : <p className="page-loading">{t('loading')}</p>;
 
   // eslint-disable-next-line react/purity -- grouping follows the clock; the page reloads every 30 s
   const now = Date.now();
@@ -158,6 +167,7 @@ function DeskLists({
 
   return (
     <>
+      {list.error && <Notice tone="error">{list.error}</Notice>}
       <section className="card">
         <h2>{t('sectionNow')}</h2>
         {nowRows.length === 0 ? <p className="empty">{t('nothingNow')}</p> : listOf(nowRows)}

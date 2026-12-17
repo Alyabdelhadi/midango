@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { ListToolbar, matches } from '../components/ListToolbar';
@@ -32,7 +33,7 @@ export function TeamPage() {
   const [adding, setAdding] = useState(false);
   const [resetting, setResetting] = useState<TeamMember | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string>();
+  const ask = useConfirm();
   const list = team.data;
   const shown = list?.filter((m) => matches(`${m.displayName} ${m.email}`, q));
 
@@ -53,7 +54,6 @@ export function TeamPage() {
     <div className="page">
       <PageHeader title={t('navTeam')} action={<Button onClick={() => setAdding(true)}>{t('addTeamMember')}</Button>} />
       <p className="page-intro">{t('teamIntro')}</p>
-      {notice && <Notice tone="success">{notice}</Notice>}
       {team.error && <Notice tone="error">{team.error}</Notice>}
       {!list && !team.error && <p className="page-loading">{t('loading')}</p>}
       {list && (
@@ -91,7 +91,15 @@ export function TeamPage() {
                         aria-label={t('roleFor', { name: m.displayName })}
                         value={m.role}
                         disabled={self || busyId === m.id}
-                        onChange={(e) => void update(m, { role: e.target.value as OperatorRole })}
+                        onChange={(e) => {
+                          const role = e.target.value as OperatorRole;
+                          ask.confirm({
+                            title: t('changeRoleTitle', { name: m.displayName }),
+                            body: t('changeRoleConfirm', { name: m.displayName, role: t(OP_ROLE_KEY[role]) }),
+                            action: t('changeRole'),
+                            run: () => update(m, { role }),
+                          });
+                        }}
                       >
                         {OPERATOR_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -112,7 +120,21 @@ export function TeamPage() {
                     <td className="row-actions">
                       {!self && (
                         <>
-                          <Button variant="text" disabled={busyId === m.id} onClick={() => void update(m, { active: !m.active })}>
+                          <Button
+                            variant="text"
+                            disabled={busyId === m.id}
+                            onClick={() =>
+                              m.active
+                                ? ask.confirm({
+                                    title: t('deactivateTitle', { name: m.displayName }),
+                                    body: t('deactivateConfirm', { name: m.displayName }),
+                                    action: t('deactivate'),
+                                    destructive: true,
+                                    run: () => update(m, { active: false }),
+                                  })
+                                : void update(m, { active: true })
+                            }
+                          >
                             {t(m.active ? 'deactivate' : 'activate')}
                           </Button>
                           <Button variant="text" onClick={() => setResetting(m)}>
@@ -147,7 +169,7 @@ export function TeamPage() {
           onSaved={(m) => {
             setAdding(false);
             team.setData((all) => [...(all ?? []), m].sort((a, b) => a.displayName.localeCompare(b.displayName)));
-            setNotice(t('teamMemberAdded', { name: m.displayName }));
+            toast.show('success', t('teamMemberAdded', { name: m.displayName }));
           }}
         />
       </Dialog>
@@ -158,11 +180,13 @@ export function TeamPage() {
             onCancel={() => setResetting(null)}
             onSaved={() => {
               setResetting(null);
-              setNotice(t('passwordReset'));
+              toast.show('success', t('passwordReset'));
             }}
           />
         )}
       </Dialog>
+      {ask.view}
+      {toast.view}
     </div>
   );
 }

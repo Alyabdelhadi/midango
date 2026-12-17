@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider } from 'react-router';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { HomeRedirect, RequireRole, RequireStaff } from './app/guards';
 import { CONTENT, FINANCE, OWNER, SUPPORT } from './layout/nav';
 import { Shell } from './layout/Shell';
@@ -46,13 +47,22 @@ export default function App() {
   return (
     <I18nProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/styleguide" element={<Styleguide />} />
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </I18nProvider>
+  );
+}
+
+// A data router, so pages can block navigation while they hold unsaved edits (useBlocker).
+const router = createBrowserRouter(
+  createRoutesFromElements(
+          <>
+            {import.meta.env.DEV && <Route path="/styleguide" element={<Styleguide />} />}
             <Route path="/sign-in" element={<SignInPage />} />
             <Route element={<RequireStaff />}>
               <Route element={<Shell />}>
                 <Route index element={<HomeRedirect />} />
+                <Route path="account/password" element={<ChangePasswordPage inShell />} />
                 <Route
                   path="overview"
                   element={
@@ -217,9 +227,6 @@ export default function App() {
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </I18nProvider>
-  );
-}
+          </>,
+  ),
+);

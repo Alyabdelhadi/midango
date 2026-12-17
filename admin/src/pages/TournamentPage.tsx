@@ -2,6 +2,7 @@ import { Trophy } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
 import { Pill } from '../components/Pill';
@@ -48,6 +49,7 @@ export function TournamentPage() {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [clashes, setClashes] = useState<TournamentClash[]>();
   const [busy, setBusy] = useState(false);
+  const ask = useConfirm();
 
   async function act(path: string, message: string) {
     setBusy(true);
@@ -152,7 +154,17 @@ export function TournamentPage() {
           <div className="panel-section">
             <p className="muted">{t('publishTournamentHint')}</p>
             <div>
-              <Button disabled={busy} onClick={() => void act('publish', t('tournamentPublishedNotice'))}>
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  ask.confirm({
+                    title: t('publishTournamentTitle'),
+                    body: t('publishTournamentConfirm'),
+                    action: t('publish'),
+                    run: () => act('publish', t('tournamentPublishedNotice')),
+                  })
+                }
+              >
                 {t('publish')}
               </Button>
             </div>
@@ -260,6 +272,7 @@ export function TournamentPage() {
           toast.show('success', t('saved'));
         }}
       />
+      {ask.view}
       {toast.view}
     </div>
   );

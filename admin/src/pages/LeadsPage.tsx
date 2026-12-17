@@ -38,6 +38,7 @@ export function LeadsPage() {
         body: { contacted: !lead.contactedAt },
       });
       leads.setData((list) => list?.map((l) => (l.id === updated.id ? updated : l)));
+      toast.show('success', t(updated.contactedAt ? 'leadMarkedContacted' : 'leadMarkedWaiting', { venue: updated.venueName }));
     } catch (err) {
       toast.show('error', errorText(err));
     } finally {

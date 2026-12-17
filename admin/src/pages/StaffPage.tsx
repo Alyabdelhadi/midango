@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
@@ -32,7 +33,7 @@ export function StaffPage() {
   const [adding, setAdding] = useState(false);
   const [resetting, setResetting] = useState<StaffSummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string>();
+  const ask = useConfirm();
   const list = staff.data;
   const shown = list?.filter(
     (m) => matches(`${m.displayName} ${m.email}`, q) && (state === 'all' || m.active === (state === 'active')),
@@ -56,7 +57,6 @@ export function StaffPage() {
   return (
     <div className="page">
       <PageHeader title={t('navStaff')} action={<Button onClick={() => setAdding(true)}>{t('addDeskStaff')}</Button>} />
-      {notice && <Notice tone="success">{notice}</Notice>}
       {staff.error && <Notice tone="error">{staff.error}</Notice>}
       {list?.length === 0 && <p className="empty">{t('noStaff')}</p>}
       {list && list.length > 0 && (
@@ -100,7 +100,17 @@ export function StaffPage() {
                       <Button
                         variant="text"
                         disabled={busyId === member.id}
-                        onClick={() => void setActive(member, !member.active)}
+                        onClick={() =>
+                          member.active
+                            ? ask.confirm({
+                                title: t('deactivateTitle', { name: member.displayName }),
+                                body: t('deactivateConfirm', { name: member.displayName }),
+                                action: t('deactivate'),
+                                destructive: true,
+                                run: () => setActive(member, false),
+                              })
+                            : void setActive(member, true)
+                        }
                       >
                         {member.active ? t('deactivate') : t('reactivate')}
                       </Button>
@@ -121,7 +131,7 @@ export function StaffPage() {
           onCancel={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);
-            setNotice(t('staffAdded'));
+            toast.show('success', t('staffAdded'));
             staff.reload();
           }}
         />
@@ -142,6 +152,7 @@ export function StaffPage() {
           />
         )}
       </Dialog>
+      {ask.view}
       {toast.view}
     </div>
   );

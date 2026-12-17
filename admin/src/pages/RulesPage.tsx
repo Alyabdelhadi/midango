@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
+import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import { opRoleOf } from '../layout/nav';
 import { useAuth } from '../lib/auth';
 import { Field } from '../components/Field';
@@ -43,35 +45,54 @@ export function RulesPage() {
   const { t } = useI18n();
   const { staff } = useAuth();
   const owner = !!staff && opRoleOf(staff) === 'Owner';
+  // One router blocker per page, so both forms report here.
+  const [billingDirty, setBillingDirty] = useState(false);
+  const [rulesDirty, setRulesDirty] = useState(false);
+  const unsaved = useUnsavedGuard(billingDirty || rulesDirty);
   return (
     <div className="page">
       <PageHeader title={t('navRules')} />
       <p className="page-intro">{t('rulesIntro')}</p>
-      <BillingCard />
-      {owner && <PlatformRules />}
+      <BillingCard onDirty={setBillingDirty} />
+      {owner && <PlatformRules onDirty={setRulesDirty} />}
+      {unsaved}
     </div>
   );
 }
 
-function PlatformRules() {
+function PlatformRules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const { t } = useI18n();
   const settings = useLoad(() => api<PlatformSettings>('/admin/settings'));
   if (settings.error) return <Notice tone="error">{settings.error}</Notice>;
   if (!settings.data) return <p className="page-loading">{t('loading')}</p>;
-  return <RulesForm initial={settings.data} onSaved={settings.setData} />;
+  return <RulesForm initial={settings.data} onSaved={settings.setData} onDirty={onDirty} />;
 }
 
 /** The default fee for venues on the default plan. Per-venue plans are changed on Accounting. */
-function BillingCard() {
+function BillingCard({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const { t } = useI18n();
   const toast = useToast();
+  const ask = useConfirm();
   const billing = useLoad(() => api<{ commissionPercent: number }>('/admin/settings/billing'));
   const [value, setValue] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const shown = value ?? (billing.data ? String(billing.data.commissionPercent) : '');
+  const saved = billing.data ? String(billing.data.commissionPercent) : '';
+  const shown = value ?? saved;
+  const dirty = value !== undefined && Number(value) !== Number(saved);
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
-  async function save(e: FormEvent) {
+  // The rate is applied when a statement is read, so it also changes every month not yet marked paid.
+  function save(e: FormEvent) {
     e.preventDefault();
+    ask.confirm({
+      title: t('changeCommissionTitle'),
+      body: t('changeCommissionConfirm', { from: saved, to: shown }),
+      action: t('save'),
+      run: send,
+    });
+  }
+
+  async function send() {
     setBusy(true);
     try {
       const saved = await api<{ commissionPercent: number }>('/admin/settings/billing', {
@@ -96,28 +117,47 @@ function BillingCard() {
       </div>
       <p className="page-intro">{t('billingIntro')}</p>
       {billing.error && <Notice tone="error">{billing.error}</Notice>}
+      {!billing.data && !billing.error && <p className="page-loading">{t('loading')}</p>}
       <div className="period-fields">
         <Field label={t('defaultCommission')} hint={t('defaultCommissionHint')}>
           <input type="number" required min={0} max={100} step="0.01" value={shown} onChange={(e) => setValue(e.target.value)} />
         </Field>
-        <Button type="submit" disabled={busy || !billing.data}>
-          {t('save')}
+        <Button type="submit" disabled={busy || !dirty}>
+          {busy ? t('saving') : t('save')}
         </Button>
       </div>
+      {ask.view}
+      {toast.view}
     </form>
   );
 }
 
-function RulesForm({ initial, onSaved }: { initial: PlatformSettings; onSaved: (s: PlatformSettings) => void }) {
+function RulesForm({
+  initial,
+  onSaved,
+  onDirty,
+}: {
+  initial: PlatformSettings;
+  onSaved: (s: PlatformSettings) => void;
+  onDirty: (dirty: boolean) => void;
+}) {
   const { t } = useI18n();
   const toast = useToast();
+  const ask = useConfirm();
   const [values, setValues] = useState(
     () => Object.fromEntries(ALL.map((f) => [f.key, String(initial[f.key])])) as Record<keyof PlatformSettings, string>,
   );
   const [busy, setBusy] = useState(false);
+  const dirty = ALL.some((f) => Number(values[f.key]) !== Number(initial[f.key]));
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
-  async function save(e: FormEvent) {
+  // These rules apply to every customer and venue at once.
+  function save(e: FormEvent) {
     e.preventDefault();
+    ask.confirm({ title: t('saveRulesTitle'), body: t('saveRulesConfirm'), action: t('save'), run: send });
+  }
+
+  async function send() {
     setBusy(true);
     try {
       const body = Object.fromEntries(ALL.map((f) => [f.key, Number(values[f.key])])) as PlatformSettings;
@@ -172,9 +212,10 @@ function RulesForm({ initial, onSaved }: { initial: PlatformSettings; onSaved: (
         </p>
       </section>
       {toast.view}
+      {ask.view}
       <div className="form-actions">
-        <Button type="submit" disabled={busy}>
-          {t('save')}
+        <Button type="submit" disabled={busy || !dirty}>
+          {busy ? t('saving') : t('save')}
         </Button>
       </div>
     </form>

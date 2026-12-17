@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { useI18n } from '../../lib/i18n';
 import { DAY_KEY, DAYS, type Day, type Hours, type Venue } from '../../lib/types';
@@ -20,24 +20,26 @@ export function HoursSection({
   venue,
   canEdit,
   onSave,
+  onDirty,
 }: {
   venue: Venue;
   canEdit: boolean;
   onSave: (hours: Hours[]) => Promise<void>;
+  onDirty: (dirty: boolean) => void;
 }) {
   const { t } = useI18n();
   const [rows, setRows] = useState(() => initialRows(venue));
+  const [busy, setBusy] = useState(false);
   const update = (day: Day, patch: Partial<Row>) => setRows((r) => ({ ...r, [day]: { ...r[day], ...patch } }));
+  // Compare what would be sent: a closed day's leftover times don't count as a change.
+  const dirty = JSON.stringify(hoursOf(rows)) !== JSON.stringify(hoursOf(initialRows(venue)));
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    void onSave(
-      DAYS.filter((day) => rows[day].open).map((day) => ({
-        day,
-        opens: `${rows[day].opens}:00`,
-        closes: `${rows[day].closes}:00`,
-      })),
-    );
+    setBusy(true);
+    await onSave(hoursOf(rows));
+    setBusy(false);
   }
 
   return (
@@ -104,10 +106,20 @@ export function HoursSection({
         </fieldset>
         {canEdit && (
           <div className="form-actions">
-            <Button type="submit">{t('save')}</Button>
+            <Button type="submit" disabled={busy || !dirty}>
+              {busy ? t('saving') : t('save')}
+            </Button>
           </div>
         )}
       </form>
     </section>
   );
+}
+
+function hoursOf(rows: Record<Day, Row>): Hours[] {
+  return DAYS.filter((day) => rows[day].open).map((day) => ({
+    day,
+    opens: `${rows[day].opens}:00`,
+    closes: `${rows[day].closes}:00`,
+  }));
 }

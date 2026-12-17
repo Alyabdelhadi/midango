@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ImageOff } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { UploadButton } from '../../components/UploadButton';
 import { api, fileBody, mediaUrl } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -14,6 +15,7 @@ export type MediaChange = (action: () => Promise<Partial<Venue>>) => Promise<boo
 export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit: boolean; change: MediaChange }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
+  const ask = useConfirm();
   const photos = venue.photos;
 
   async function guarded(work: () => Promise<unknown>) {
@@ -83,7 +85,19 @@ export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit
               {t('uploadLogo')}
             </UploadButton>
             {venue.logoUrl && (
-              <Button variant="text" disabled={busy} onClick={() => void removeLogo()}>
+              <Button
+                variant="text"
+                disabled={busy}
+                onClick={() =>
+                  ask.confirm({
+                    title: t('removeLogo'),
+                    body: t('removeLogoConfirm'),
+                    action: t('remove'),
+                    destructive: true,
+                    run: removeLogo,
+                  })
+                }
+              >
                 {t('removeLogo')}
               </Button>
             )}
@@ -119,7 +133,19 @@ export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit
                   >
                     <ChevronRight className="flip-rtl" size={18} aria-hidden="true" />
                   </Button>
-                  <Button variant="text" disabled={busy} onClick={() => void removePhoto(photo.id)}>
+                  <Button
+                    variant="text"
+                    disabled={busy}
+                    onClick={() =>
+                      ask.confirm({
+                        title: t('removePhotoTitle', { n: index + 1 }),
+                        body: t('removePhotoConfirm'),
+                        action: t('remove'),
+                        destructive: true,
+                        run: () => removePhoto(photo.id),
+                      })
+                    }
+                  >
                     {t('remove')}
                   </Button>
                 </div>
@@ -140,6 +166,7 @@ export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit
           </UploadButton>
         </div>
       )}
+      {ask.view}
     </section>
   );
 }

@@ -1,3 +1,6 @@
+import { ar } from '../locales/ar';
+import { en } from '../locales/en';
+
 /** All calls go to /api, which Vite (dev) and the reverse proxy (production) forward to the .NET API. */
 export class ApiError extends Error {
   readonly status: number;
@@ -109,7 +112,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   let res = await send();
   if (res.status === 401 && acting) {
     actingEnded();
-    throw new ApiError(401, 'Request failed (401)');
+    throw new ApiError(401, '');
   }
   if (res.status === 401 && accessToken !== null) {
     if (await refreshSession()) res = await send();
@@ -117,12 +120,24 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (!res.ok) {
     const problem = (await res.json().catch(() => ({}))) as { title?: string; missing?: string[] } & Record<string, unknown>;
-    throw new ApiError(res.status, problem.title ?? `Request failed (${res.status})`, problem.missing, problem);
+    throw new ApiError(res.status, problem.title ?? '', problem.missing, problem);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** What the user reads. Server validation titles (4xx) are specific, so they are kept; everything
+ *  else gets a message in the interface language.
+ *  ponytail: 4xx titles stay English; add problem codes in the API if Arabic users need them translated. */
 export function errorText(error: unknown): string {
+  const words = document.documentElement.lang === 'ar' ? ar : en;
+  if (error instanceof ApiError) {
+    if (error.status >= 500) return words.errServer;
+    if (error.status === 403) return words.errForbidden;
+    if (error.message) return error.message;
+    return error.status === 404 ? words.errNotFound : words.errGeneric;
+  }
+  // fetch rejects with a TypeError when the network or the API is down.
+  if (error instanceof TypeError) return words.errNetwork;
   return error instanceof Error ? error.message : String(error);
 }
 

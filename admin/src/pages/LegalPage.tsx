@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
@@ -25,6 +26,7 @@ export function LegalPage() {
   const [active, setActive] = useState<Kind>('privacy');
   const [dirty, setDirty] = useState<Record<Kind, boolean>>({ privacy: false, terms: false });
   const onDirty = useCallback((kind: Kind, value: boolean) => setDirty((d) => ({ ...d, [kind]: value })), []);
+  const unsaved = useUnsavedGuard(dirty.privacy || dirty.terms);
 
   // Two tabs: every arrow key, Home and End move to the other one.
   function onTabKey(e: KeyboardEvent) {
@@ -69,6 +71,7 @@ export function LegalPage() {
           <LegalEditor kind={kind} onDirty={onDirty} />
         </div>
       ))}
+      {unsaved}
     </div>
   );
 }

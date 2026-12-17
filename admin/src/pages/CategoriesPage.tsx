@@ -8,6 +8,7 @@ import { useI18n } from '../lib/i18n';
 import { SportIcon } from '../lib/sportIcons';
 import type { Category } from '../lib/types';
 import { useLoad } from '../lib/useLoad';
+import { useToast } from '../lib/useToast';
 import type { MessageKey } from '../locales/en';
 import { ListToolbar, matches, useInitialQuery } from '../components/ListToolbar';
 import { CategoryDialog } from './CategoryDialog';
@@ -22,6 +23,7 @@ const CATEGORY_FILTERS: [CategoryFilter, MessageKey][] = [
 export function CategoriesPage() {
   const { t, name } = useI18n();
   const categories = useLoad(() => api<Category[]>('/admin/categories'));
+  const toast = useToast();
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const list = categories.data;
   const [q, setQ] = useState(useInitialQuery());
@@ -35,6 +37,7 @@ export function CategoriesPage() {
       <PageHeader title={t('navCategories')} action={<Button onClick={() => setEditing('new')}>{t('newCategory')}</Button>} />
       <p className="page-intro">{t('categoriesIntro')}</p>
       {categories.error && <Notice tone="error">{categories.error}</Notice>}
+      {!list && !categories.error && <p className="page-loading">{t('loading')}</p>}
       {list?.length === 0 && <p className="empty">{t('noCategories')}</p>}
       {list && list.length > 0 && (
         <ListToolbar
@@ -96,8 +99,10 @@ export function CategoriesPage() {
         onSaved={() => {
           setEditing(null);
           categories.reload();
+          toast.show('success', t('saved'));
         }}
       />
+      {toast.view}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
@@ -42,10 +43,11 @@ export function PricesPage({ canEdit }: { canEdit: boolean }) {
   const venue = useLoad(() => api<Venue>('/venue'));
   const categories = useLoad(() => api<Category[]>('/categories'));
 
-  if (venue.error) {
+  const loadError = venue.error ?? categories.error;
+  if (loadError) {
     return (
       <div className="page">
-        <Notice tone="error">{venue.error}</Notice>
+        <Notice tone="error">{loadError}</Notice>
       </div>
     );
   }
@@ -73,15 +75,28 @@ function PriceBoard({ venue, canEdit, onSaved }: { venue: Venue; canEdit: boolea
   const [rows, setRows] = useState<Row[]>(() => rowsFromBands(venue.courts[0]?.bands ?? []));
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string }>();
   const [busy, setBusy] = useState(false);
+  const ask = useConfirm();
 
   const selectedCourts = venue.courts.filter((c) => selected.includes(c.id));
   const boardsDiffer = selectedCourts.some((c) => boardKey(c.bands) !== boardKey(selectedCourts[0].bands));
   const update = (key: string, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
-  async function save(e: FormEvent) {
+  function save(e: FormEvent) {
     e.preventDefault();
     if (selected.length === 0) return setMessage({ tone: 'error', text: t('chooseCourts') });
+    // Courts with different boards all get this one: say so before overwriting.
+    if (boardsDiffer)
+      return ask.confirm({
+        title: t('overwritePricesTitle'),
+        body: t('overwritePricesConfirm', { n: selected.length }),
+        action: t('save'),
+        run: send,
+      });
+    void send();
+  }
+
+  async function send() {
     setBusy(true);
     setMessage(undefined);
     try {
@@ -183,6 +198,7 @@ function PriceBoard({ venue, canEdit, onSaved }: { venue: Venue; canEdit: boolea
           </Button>
         </div>
       )}
+      {ask.view}
     </form>
   );
 }

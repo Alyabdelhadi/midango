@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CornerDownLeft,
   Inbox,
+  KeyRound,
   LogOut,
   Moon,
   Search,
@@ -95,7 +96,8 @@ function ThemeToggle() {
 }
 
 function UserMenu() {
-  const { staff, signOut } = useAuth();
+  // While acting, the session is the venue manager's: their password is not ours to change.
+  const { staff, signOut, acting } = useAuth();
   const { t } = useI18n();
   const menu = useDropdown();
   if (!staff) return null;
@@ -117,6 +119,12 @@ function UserMenu() {
               {t(staff.role === 'PlatformOperator' ? OP_ROLE_KEY[opRoleOf(staff)] : ROLE_KEY[staff.role])}
             </span>
           </div>
+          {!acting && (
+            <Link to="/account/password" role="menuitem" className="dropdown-item" onClick={() => menu.setOpen(false)}>
+              <KeyRound aria-hidden size={16} />
+              {t('changePassword')}
+            </Link>
+          )}
           <button type="button" role="menuitem" className="dropdown-item" onClick={() => void signOut()}>
             <LogOut aria-hidden size={16} className="flip-rtl" />
             {t('signOut')}

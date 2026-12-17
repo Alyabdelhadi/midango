@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { useI18n } from '../../lib/i18n';
@@ -19,27 +19,35 @@ export function DetailsSection({
   venue,
   canEdit,
   onSave,
+  onDirty,
 }: {
   venue: Venue;
   canEdit: boolean;
   onSave: (input: DetailsInput) => Promise<void>;
+  onDirty: (dirty: boolean) => void;
 }) {
   const { t } = useI18n();
-  const [draft, setDraft] = useState({
-    nameEn: venue.nameEn,
-    nameAr: venue.nameAr,
-    addressEn: venue.addressEn ?? '',
-    addressAr: venue.addressAr ?? '',
-    latitude: venue.latitude?.toString() ?? '',
-    longitude: venue.longitude?.toString() ?? '',
-    freeCancellationHours: String(venue.freeCancellationHours),
-  });
+  const saved = draftOf(venue);
+  const [draft, setDraft] = useState(saved);
+  const [busy, setBusy] = useState(false);
   const set = (key: keyof typeof draft) => (value: string) => setDraft((d) => ({ ...d, [key]: value }));
   const toNumber = (value: string) => (value.trim() === '' ? null : Number(value));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  // After our own save, take the server's copy (it may normalise, e.g. 24.70 → 24.7). Other changes
+  // to the venue (a photo upload) must not wipe edits in progress, hence the flag.
+  const justSaved = useRef(false);
+  useEffect(() => {
+    if (!justSaved.current) return;
+    justSaved.current = false;
+    setDraft(draftOf(venue));
+  }, [venue]);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    void onSave({
+    setBusy(true);
+    justSaved.current = true;
+    await onSave({
       nameEn: draft.nameEn,
       nameAr: draft.nameAr,
       addressEn: draft.addressEn,
@@ -49,6 +57,7 @@ export function DetailsSection({
       timeZoneId: venue.timeZoneId,
       freeCancellationHours: Number(draft.freeCancellationHours),
     });
+    setBusy(false);
   }
 
   return (
@@ -105,10 +114,24 @@ export function DetailsSection({
         </fieldset>
         {canEdit && (
           <div className="form-actions">
-            <Button type="submit">{t('save')}</Button>
+            <Button type="submit" disabled={busy || !dirty}>
+              {busy ? t('saving') : t('save')}
+            </Button>
           </div>
         )}
       </form>
     </section>
   );
+}
+
+function draftOf(venue: Venue) {
+  return {
+    nameEn: venue.nameEn,
+    nameAr: venue.nameAr,
+    addressEn: venue.addressEn ?? '',
+    addressAr: venue.addressAr ?? '',
+    latitude: venue.latitude?.toString() ?? '',
+    longitude: venue.longitude?.toString() ?? '',
+    freeCancellationHours: String(venue.freeCancellationHours),
+  };
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { ListToolbar, matches } from '../components/ListToolbar';
@@ -49,6 +50,7 @@ function StatementView({ month }: { month: string }) {
   const [filter, setFilter] = useState<PaidFilter>('all');
   const [planFor, setPlanFor] = useState<StatementRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const ask = useConfirm();
 
   if (res.error) return <Notice tone="error">{res.error}</Notice>;
   if (!res.data) return <p className="page-loading">{t('loading')}</p>;
@@ -67,6 +69,7 @@ function StatementView({ month }: { month: string }) {
     try {
       await api(`/admin/accounting/statements/${row.venueId}/${month}`, { method: 'PUT', body: { paid } });
       res.reload();
+      toast.show('success', t(paid ? 'markedPaid' : 'markedUnpaid', { venue: name(row) }));
     } catch (err) {
       toast.show('error', errorText(err));
     } finally {
@@ -164,12 +167,38 @@ function StatementView({ month }: { month: string }) {
                     </td>
                     <td className="row-actions">
                       {r.paidAt ? (
-                        <Button variant="text" disabled={busyId === r.venueId} onClick={() => void setPaid(r, false)}>
+                        <Button
+                          variant="text"
+                          disabled={busyId === r.venueId}
+                          onClick={() =>
+                            ask.confirm({
+                              title: t('markUnpaidTitle'),
+                              body: t('markUnpaidConfirm', { venue: name(r) }),
+                              action: t('markUnpaid'),
+                              destructive: true,
+                              run: () => setPaid(r, false),
+                            })
+                          }
+                        >
                           {t('markUnpaid')}
                         </Button>
                       ) : (
                         r.net !== 0 && (
-                          <Button variant="secondary" disabled={busyId === r.venueId} onClick={() => void setPaid(r, true)}>
+                          <Button
+                            variant="secondary"
+                            disabled={busyId === r.venueId}
+                            onClick={() =>
+                              ask.confirm({
+                                title: t('markPaidTitle'),
+                                body: t(r.net < 0 ? 'markPaidConfirmOwed' : 'markPaidConfirm', {
+                                  venue: name(r),
+                                  amount: money(Math.abs(r.net), r.currency),
+                                }),
+                                action: t('markPaid'),
+                                run: () => setPaid(r, true),
+                              })
+                            }
+                          >
                             {t('markPaid')}
                           </Button>
                         )
@@ -193,12 +222,15 @@ function StatementView({ month }: { month: string }) {
             defaultPercent={s.defaultPercent}
             onCancel={() => setPlanFor(null)}
             onSaved={() => {
+              toast.show('success', t('planSaved', { venue: name(planFor) }));
               setPlanFor(null);
               res.reload();
             }}
           />
         )}
       </Dialog>
+      {ask.view}
+      {toast.view}
     </>
   );
 }

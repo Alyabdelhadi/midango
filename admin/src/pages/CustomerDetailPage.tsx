@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookingStatusPill } from '../components/BookingStatusPill';
 import { Button } from '../components/Button';
+import { useConfirm } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
@@ -23,8 +24,16 @@ export function CustomerDetailPage() {
   const customer = useLoad(() => api<AdminCustomer>(`/admin/customers/${id}`));
   const [dialog, setDialog] = useState<'block' | 'lift' | null>(null);
   const [busy, setBusy] = useState(false);
+  // Errors while a dialog is open show inside it: a toast would sit behind the modal backdrop.
+  const [dialogError, setDialogError] = useState<string>();
+  const ask = useConfirm();
   const c = customer.data;
   const who = c?.name ?? t('noName');
+
+  function open(d: 'block' | 'lift' | null) {
+    setDialogError(undefined);
+    setDialog(d);
+  }
 
   async function act(action: 'block' | 'unblock' | 'lift-no-show-limit', notice: string, body: unknown = {}) {
     setBusy(true);
@@ -33,7 +42,8 @@ export function CustomerDetailPage() {
       setDialog(null);
       toast.show('success', notice);
     } catch (err) {
-      toast.show('error', errorText(err));
+      if (dialog) setDialogError(errorText(err));
+      else toast.show('error', errorText(err));
     } finally {
       setBusy(false);
     }
@@ -53,7 +63,7 @@ export function CustomerDetailPage() {
             action={
               <div className="form-actions">
                 {(c.limited || c.stats.noShowsInWindow > 0) && (
-                  <Button variant="secondary" disabled={busy} onClick={() => setDialog('lift')}>
+                  <Button variant="secondary" disabled={busy} onClick={() => open('lift')}>
                     {t('liftLimit')}
                   </Button>
                 )}
@@ -61,12 +71,19 @@ export function CustomerDetailPage() {
                   <Button
                     variant="secondary"
                     disabled={busy}
-                    onClick={() => void act('unblock', t('unblockedNoticeName', { name: who }))}
+                    onClick={() =>
+                      ask.confirm({
+                        title: t('unblockTitle', { name: who }),
+                        body: t('unblockConfirm', { name: who }),
+                        action: t('unblockAccount'),
+                        run: () => act('unblock', t('unblockedNoticeName', { name: who })),
+                      })
+                    }
                   >
                     {t('unblockAccount')}
                   </Button>
                 ) : (
-                  <Button variant="destructive" disabled={busy} onClick={() => setDialog('block')}>
+                  <Button variant="destructive" disabled={busy} onClick={() => open('block')}>
                     {t('blockAccount')}
                   </Button>
                 )}
@@ -187,6 +204,7 @@ export function CustomerDetailPage() {
           </section>
 
           <Dialog open={dialog === 'block'} title={t('blockTitle', { name: who })} onClose={() => setDialog(null)}>
+            {dialogError && <Notice tone="error">{dialogError}</Notice>}
             <BlockForm
               busy={busy}
               onCancel={() => setDialog(null)}
@@ -196,6 +214,7 @@ export function CustomerDetailPage() {
 
           <Dialog open={dialog === 'lift'} title={t('liftLimitTitle', { name: who })} onClose={() => setDialog(null)}>
             <div className="dialog-form">
+              {dialogError && <Notice tone="error">{dialogError}</Notice>}
               <p>{t('liftLimitConfirm')}</p>
               <div className="form-actions">
                 <Button variant="secondary" onClick={() => setDialog(null)}>
@@ -209,6 +228,7 @@ export function CustomerDetailPage() {
           </Dialog>
         </>
       )}
+      {ask.view}
       {toast.view}
     </div>
   );

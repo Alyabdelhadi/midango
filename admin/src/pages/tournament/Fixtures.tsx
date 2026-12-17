@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
+import { useConfirm } from '../../components/ConfirmDialog';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/Notice';
@@ -19,6 +20,7 @@ type Props = {
 export function Fixtures({ tournament: tr, onChanged, onError }: Props) {
   const { t } = useI18n();
   const [moving, setMoving] = useState<TournamentMatch>();
+  const ask = useConfirm();
   const rounds = knockoutRounds(tr.matches);
   const sections: [string, TournamentMatch[]][] =
     tr.format === 'Knockout'
@@ -50,6 +52,7 @@ export function Fixtures({ tournament: tr, onChanged, onError }: Props) {
                 onChanged={onChanged}
                 onError={onError}
                 onMove={() => setMoving(m)}
+                confirm={ask.confirm}
               />
             ))}
           </tbody>
@@ -72,6 +75,7 @@ export function Fixtures({ tournament: tr, onChanged, onError }: Props) {
           />
         )}
       </Dialog>
+      {ask.view}
     </>
   );
 }
@@ -82,7 +86,13 @@ function FixtureRow({
   onChanged,
   onError,
   onMove,
-}: Omit<Props, 'tournament'> & { tournament: Tournament; match: TournamentMatch; onMove: () => void }) {
+  confirm,
+}: Omit<Props, 'tournament'> & {
+  tournament: Tournament;
+  match: TournamentMatch;
+  onMove: () => void;
+  confirm: ReturnType<typeof useConfirm>['confirm'];
+}) {
   const { t, lang, name } = useI18n();
   const [a, setA] = useState(m.scoreA?.toString() ?? '');
   const [b, setB] = useState(m.scoreB?.toString() ?? '');
@@ -191,7 +201,15 @@ function FixtureRow({
             variant="secondary"
             disabled={busy}
             aria-label={t('clearResultFor', names)}
-            onClick={() => void send('DELETE', t('resultClearedNotice'))}
+            onClick={() =>
+              confirm({
+                title: t('clearResult'),
+                body: t('clearResultConfirm', names),
+                action: t('clearResult'),
+                destructive: true,
+                run: () => send('DELETE', t('resultClearedNotice')),
+              })
+            }
           >
             {t('clearResult')}
           </Button>
