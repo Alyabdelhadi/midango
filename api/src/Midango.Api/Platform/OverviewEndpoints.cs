@@ -76,7 +76,10 @@ public static class OverviewEndpoints
             var venues = await db.Venues.AsNoTracking().Select(v => new { v.Id, v.NameEn, v.NameAr, v.Published, v.Suspended }).ToListAsync(ct);
 
             var mainCurrency = played.Concat(prevPlayed).GroupBy(b => b.Currency)
-                .OrderByDescending(g => g.Sum(b => b.Cash)).Select(g => g.Key).FirstOrDefault() ?? "SAR";
+                .OrderByDescending(g => g.Sum(b => b.Cash)).Select(g => g.Key).FirstOrDefault()
+                // No cash yet: the currency most venues use.
+                ?? await db.Venues.GroupBy(v => v.CurrencyCode).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefaultAsync(ct)
+                ?? "USD";
 
             static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
             var madeByDay = made.CountBy(b => Day(b.CreatedAt)).ToDictionary();

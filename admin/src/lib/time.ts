@@ -1,3 +1,4 @@
+import { dateLocale } from './locale';
 import type { Lang } from './i18n';
 
 /** Rows on the schedule and the API's start-time grid. */
@@ -21,7 +22,9 @@ export const offsetOf = (iso: string) => (iso.endsWith('Z') ? 'Z' : iso.slice(-6
 export const toLocalInput = (iso: string) => iso.slice(0, 16);
 export const fromLocalInput = (value: string, offset: string) => `${value}:00${offset}`;
 
-/** The same instant format and offset, `minutes` later. */
+/** The same instant format and offset, `minutes` later.
+ *  ponytail: keeps the start's offset, so a grid that crosses a clock change (Beirut: midnight, twice a year)
+ *  is an hour off after it. Have the API send each row's time if venues stay open past midnight. */
 export function shift(iso: string, minutes: number): string {
   const suffix = offsetOf(iso);
   const wall = new Date(new Date(iso).getTime() + (minutes + offsetMinutes(iso)) * 60_000);
@@ -45,7 +48,7 @@ export function addDays(date: string, n: number): string {
 
 /** "Thursday 19 November" / "الخميس 19 نوفمبر": Gregorian with Western digits in Arabic too. */
 export function formatDay(date: string, lang: Lang, style: 'long' | 'short' = 'long'): string {
-  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(lang), {
     weekday: style,
     day: 'numeric',
     month: style,
@@ -58,7 +61,7 @@ export const recent = (iso: string | null) => iso !== null && Date.now() - new D
 
 /** A UTC instant (sign-up, block) as a date in the viewer's local time. */
 export function formatUtcDate(iso: string, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium' }).format(
+  return new Intl.DateTimeFormat(dateLocale(lang), { dateStyle: 'medium' }).format(
     new Date(iso),
   );
 }

@@ -1,3 +1,4 @@
+import { dateLocale } from '../lib/locale';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
@@ -160,7 +161,7 @@ function Notifications() {
 
   // Loads on page load, each time the bell opens, every minute, and when the tab comes back into view.
   function load() {
-    const time = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+    const time = new Intl.DateTimeFormat(dateLocale(lang), {
       dateStyle: operator ? 'medium' : undefined,
       timeStyle: 'short',
     });

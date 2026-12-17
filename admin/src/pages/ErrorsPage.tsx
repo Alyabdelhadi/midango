@@ -1,3 +1,4 @@
+import { dateLocale } from '../lib/locale';
 import { useEffect, useState } from 'react';
 import { ListToolbar } from '../components/ListToolbar';
 import { Notice } from '../components/Notice';
@@ -44,7 +45,7 @@ function ErrorsTable(props: { q: string; page: number; setPage: (p: number) => v
   const list = useLoad(() =>
     api<Paged<ErrorEntry>>(`/admin/errors?page=${props.page}${props.q ? `&q=${encodeURIComponent(props.q)}` : ''}`),
   );
-  const when = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
+  const when = new Intl.DateTimeFormat(dateLocale(lang), { dateStyle: 'medium', timeStyle: 'medium' });
   const { onCount } = props;
   useEffect(() => {
     if (list.data) onCount({ shown: list.data.items.length, total: list.data.total });

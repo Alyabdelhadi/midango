@@ -12,7 +12,18 @@ const MAX_PHOTOS = 10;
 /** `change` runs one API call, merges what it returns into the venue and reports errors; false = it failed. */
 export type MediaChange = (action: () => Promise<Partial<Venue>>) => Promise<boolean>;
 
-export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit: boolean; change: MediaChange }) {
+/** `base`: '/venue' for the signed-in manager, '/admin/venues/{id}' for the Midango team. */
+export function MediaSection({
+  venue,
+  canEdit,
+  change,
+  base = '/venue',
+}: {
+  venue: Pick<Venue, 'logoUrl' | 'photos'>;
+  canEdit: boolean;
+  change: MediaChange;
+  base?: string;
+}) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const ask = useConfirm();
@@ -30,7 +41,7 @@ export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit
   const uploadLogo = (file: File) =>
     guarded(() =>
       change(async () => {
-        const { logoUrl } = await api<{ logoUrl: string }>('/venue/logo', { method: 'PUT', body: fileBody(file) });
+        const { logoUrl } = await api<{ logoUrl: string }>(`${base}/logo`, { method: 'PUT', body: fileBody(file) });
         return { logoUrl };
       }),
     );
@@ -38,7 +49,7 @@ export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit
   const removeLogo = () =>
     guarded(() =>
       change(async () => {
-        await api('/venue/logo', { method: 'DELETE' });
+        await api(`${base}/logo`, { method: 'DELETE' });
         return { logoUrl: null };
       }),
     );
@@ -48,20 +59,20 @@ export function MediaSection({ venue, canEdit, change }: { venue: Venue; canEdit
     guarded(async () => {
       for (const file of files) {
         const ok = await change(async () => ({
-          photos: await api<Photo[]>('/venue/photos', { method: 'POST', body: fileBody(file) }),
+          photos: await api<Photo[]>(`${base}/photos`, { method: 'POST', body: fileBody(file) }),
         }));
         if (!ok) break;
       }
     });
 
   const removePhoto = (id: string) =>
-    guarded(() => change(async () => ({ photos: await api<Photo[]>(`/venue/photos/${id}`, { method: 'DELETE' }) })));
+    guarded(() => change(async () => ({ photos: await api<Photo[]>(`${base}/photos/${id}`, { method: 'DELETE' }) })));
 
   const movePhoto = (index: number, by: -1 | 1) => {
     const ids = photos.map((p) => p.id);
     [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
     return guarded(() =>
-      change(async () => ({ photos: await api<Photo[]>('/venue/photos/order', { method: 'PUT', body: ids }) })),
+      change(async () => ({ photos: await api<Photo[]>(`${base}/photos/order`, { method: 'PUT', body: ids }) })),
     );
   };
 

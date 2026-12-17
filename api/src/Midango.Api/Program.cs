@@ -114,6 +114,12 @@ if (app.Environment.IsDevelopment())
         await scope.ServiceProvider.GetRequiredService<MidangoDb>().Database.MigrateAsync();
     }
     await OperatorBootstrap.RunAsync(app.Services, app.Configuration);
+    if (args.Contains("--reseed-lebanon"))
+    {
+        await Midango.Api.Data.DevSeed.ReseedLebanonAsync(app.Services);
+        Console.WriteLine("Reseeded: popular sports + Lebanese demo venues.");
+        return;
+    }
 }
 // Every environment: production applies migrations out of band, so this only fills a missing page.
 await LegalEndpoints.SeedLegalAsync(app.Services);

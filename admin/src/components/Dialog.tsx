@@ -24,7 +24,11 @@ export function Dialog({
   }, [open]);
 
   return (
-    <dialog ref={ref} className="mg-dialog" aria-labelledby={titleId} onClose={onClose}>
+    <dialog ref={ref} className="mg-dialog" aria-labelledby={titleId} onClose={(e) => {
+        // React passes a nested dialog's close up the component tree; only our own closing counts.
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <h2 id={titleId}>{title}</h2>
       {open && children}
     </dialog>

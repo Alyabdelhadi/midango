@@ -1,3 +1,5 @@
+import { dateLocale } from '../lib/locale';
+import { ImageIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../components/Button';
@@ -10,13 +12,21 @@ import { Pill } from '../components/Pill';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
-import type { OperatorAction, VenueSummary } from '../lib/types';
+import type { OperatorAction, Photo, VenueSummary } from '../lib/types';
 import { useLoad } from '../lib/useLoad';
 import { useToast } from '../lib/useToast';
 import type { MessageKey } from '../locales/en';
 import { StaffForm } from './StaffForm';
+import { MediaSection, type MediaChange } from './venue/MediaSection';
 
 type VenueFilter = 'all' | 'live' | 'draft' | 'suspended';
+
+/** Where a venue operates; the server sets its currency, time zone and VAT from this (AdminEndpoints.Markets). */
+const MARKETS: [string, MessageKey][] = [
+  ['LB', 'marketLB'],
+  ['SA', 'marketSA'],
+  ['AE', 'marketAE'],
+];
 const VENUE_FILTERS: [VenueFilter, MessageKey][] = [
   ['all', 'filterAll'],
   ['live', 'filterLive'],
@@ -30,6 +40,7 @@ export function VenuesPage() {
   const [creating, setCreating] = useState(false);
   const [managerFor, setManagerFor] = useState<VenueSummary | null>(null);
   const [suspending, setSuspending] = useState<VenueSummary | null>(null);
+  const [mediaFor, setMediaFor] = useState<VenueSummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { openVenue } = useAuth();
   const navigate = useNavigate();
@@ -132,6 +143,9 @@ export function VenuesPage() {
                       {t('suspend')}
                     </Button>
                   )}
+                  <Button variant="text" onClick={() => setMediaFor(venue)}>
+                    <ImageIcon size={16} aria-hidden="true" /> {t('photos')}
+                  </Button>
                   <Button variant="text" onClick={() => setManagerFor(venue)}>
                     {t('addManager')}
                   </Button>
@@ -151,6 +165,14 @@ export function VenuesPage() {
             toast.show('success', t('venueCreated'));
           }}
         />
+      </Dialog>
+
+      <Dialog
+        open={mediaFor !== null}
+        title={t('photosFor', { venue: mediaFor ? name(mediaFor) : '' })}
+        onClose={() => setMediaFor(null)}
+      >
+        {mediaFor && <VenueMedia venueId={mediaFor.id} />}
       </Dialog>
 
       <Dialog
@@ -217,7 +239,7 @@ function OperatorLog({ venueId }: { venueId: string }) {
   }
 
   // `at` is UTC; Intl shows it in the viewer's local time.
-  const when = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+  const when = new Intl.DateTimeFormat(dateLocale(lang), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -251,6 +273,7 @@ function NewVenueForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: ()
   const { t } = useI18n();
   const [nameEn, setNameEn] = useState('');
   const [nameAr, setNameAr] = useState('');
+  const [market, setMarket] = useState('LB');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -259,7 +282,7 @@ function NewVenueForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: ()
     setBusy(true);
     setError(undefined);
     try {
-      await api('/admin/venues', { method: 'POST', body: { nameEn, nameAr } });
+      await api('/admin/venues', { method: 'POST', body: { nameEn, nameAr, market } });
       onSaved();
     } catch (err) {
       setError(errorText(err));
@@ -277,6 +300,15 @@ function NewVenueForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: ()
       <Field label={t('nameAr')}>
         <input required maxLength={120} dir="rtl" lang="ar" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
       </Field>
+      <Field label={t('market')} hint={t('marketHint')}>
+        <select value={market} onChange={(e) => setMarket(e.target.value)}>
+          {MARKETS.map(([code, key]) => (
+            <option key={code} value={code}>
+              {t(key)}
+            </option>
+          ))}
+        </select>
+      </Field>
       <div className="form-actions">
         <Button variant="secondary" onClick={onCancel}>
           {t('cancel')}
@@ -286,5 +318,34 @@ function NewVenueForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: ()
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The team edits any venue's logo and photos here, without opening the venue as its manager. */
+function VenueMedia({ venueId }: { venueId: string }) {
+  const { t } = useI18n();
+  const base = `/admin/venues/${venueId}`;
+  const media = useLoad(() => api<{ logoUrl: string | null; photos: Photo[] }>(`${base}/media`));
+  const [error, setError] = useState<string | null>(null);
+
+  const change: MediaChange = async (action) => {
+    setError(null);
+    try {
+      const patch = await action();
+      media.setData((m) => m && { ...m, ...patch });
+      return true;
+    } catch (err) {
+      setError(errorText(err));
+      return false;
+    }
+  };
+
+  if (media.error) return <Notice tone="error">{media.error}</Notice>;
+  if (!media.data) return <p className="page-loading">{t('loading')}</p>;
+  return (
+    <>
+      {error && <Notice tone="error">{error}</Notice>}
+      <MediaSection venue={media.data} canEdit change={change} base={base} />
+    </>
   );
 }

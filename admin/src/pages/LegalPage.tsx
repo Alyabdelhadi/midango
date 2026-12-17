@@ -1,3 +1,4 @@
+import { dateLocale } from '../lib/locale';
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
 import { Button } from '../components/Button';
@@ -122,7 +123,7 @@ function LegalForm({
     }
   }
 
-  const updated = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+  const updated = new Intl.DateTimeFormat(dateLocale(lang), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(initial.updatedAt));

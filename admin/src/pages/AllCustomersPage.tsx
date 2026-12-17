@@ -58,7 +58,7 @@ function CustomersTable({ q, page, setPage }: { q: string; page: number; setPage
 
   return (
     <>
-      <p className="muted">{t('customersCount', { total: list.data.total })}</p>
+      <p className="muted">{t('customersCount', { n: list.data.total })}</p>
       <table className="mg-table">
         <thead>
           <tr>

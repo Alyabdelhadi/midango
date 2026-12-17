@@ -1,3 +1,4 @@
+import { dateLocale } from '../lib/locale';
 import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
@@ -47,7 +48,7 @@ export function LeadsPage() {
   }
 
   // createdAt is UTC; Intl shows it in the viewer's local time.
-  const received = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+  const received = new Intl.DateTimeFormat(dateLocale(lang), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });

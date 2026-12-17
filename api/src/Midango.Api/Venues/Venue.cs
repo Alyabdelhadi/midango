@@ -11,13 +11,13 @@ public sealed class Venue
     public double? Longitude { get; set; }
 
     /// IANA id. Slot times (M5) are calculated in the venue's own time zone.
-    public string TimeZoneId { get; set; } = "Asia/Riyadh";
+    public string TimeZoneId { get; set; } = "Asia/Beirut";
 
     /// ISO 4217. Prices at this venue are in this currency.
-    public string CurrencyCode { get; set; } = "SAR";
+    public string CurrencyCode { get; set; } = "USD";
 
     /// Prices are VAT-inclusive; this is the rate used to show the VAT portion.
-    public decimal VatPercent { get; set; } = 15m;
+    public decimal VatPercent { get; set; } = 11m;
 
     /// Customers cancel for free until this many hours before the start; later counts as a late cancellation.
     public int FreeCancellationHours { get; set; } = 24;

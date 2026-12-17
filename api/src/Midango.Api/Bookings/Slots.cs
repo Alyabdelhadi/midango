@@ -8,12 +8,16 @@ public static class VenueClock
 {
     public static TimeZoneInfo Zone(Venue venue) => TimeZoneInfo.FindSystemTimeZoneById(venue.TimeZoneId);
 
-    /// ponytail: takes the zone's offset at that wall-clock time. Correct for Asia/Riyadh (no DST);
-    /// ambiguous/skipped times in DST zones need handling before such a venue launches.
+    /// A venue wall-clock time as an instant, also on clock-change days (Beirut changes at midnight):
+    /// a repeated hour means its first pass; a skipped hour is read with the offset from before the jump,
+    /// so 00:30 on the spring-forward night is the moment the clock showed 01:30.
     public static DateTimeOffset ToInstant(DateTime local, TimeZoneInfo zone)
     {
-        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        return new DateTimeOffset(unspecified, zone.GetUtcOffset(unspecified));
+        var t = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        var offset = zone.IsAmbiguousTime(t) ? zone.GetAmbiguousTimeOffsets(t).Max()
+            : zone.IsInvalidTime(t) ? zone.GetUtcOffset(t.AddDays(-1))
+            : zone.GetUtcOffset(t);
+        return new DateTimeOffset(t, offset);
     }
 
     public static DateTime ToLocal(DateTimeOffset instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTime(instant, zone).DateTime;

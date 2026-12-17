@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ar } from '../locales/ar';
 import { en, type MessageKey } from '../locales/en';
+import { plurals } from '../locales/plurals';
+import { numberLocale } from './locale';
 
 export type Lang = 'en' | 'ar';
 
@@ -12,8 +14,12 @@ type I18n = {
   t: (key: MessageKey, vars?: Record<string, string | number>) => string;
   /** The name in the interface language, from any { nameEn, nameAr } record. */
   name: (item: { nameEn: string; nameAr: string }) => string;
-  /** Currency amount in the interface language, e.g. "SAR 240.00" / "٢٤٠٫٠٠ ر.س.‏". */
+  /** Currency amount in the interface language, e.g. "$240.00" / "240.00 US$". */
   money: (amount: number, currency: string) => string;
+  /** A count with separators: "1,250". */
+  num: (n: number) => string;
+  /** A percentage given as 0–100: "12.5%". */
+  pct: (value: number) => string;
 };
 
 const I18nContext = createContext<I18n | null>(null);
@@ -45,7 +51,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: MessageKey, vars?: Record<string, string | number>) => {
-      let text = dictionaries[lang][key];
+      // A count in `n` picks the right plural form (Arabic has six).
+      const n = vars?.n;
+      let text = (typeof n === 'number' && plurals[lang][key]?.[new Intl.PluralRules(lang).select(n)]) || dictionaries[lang][key];
       for (const [k, v] of Object.entries(vars ?? {})) text = text.replaceAll(`{${k}}`, String(v));
       return text;
     },
@@ -60,11 +68,17 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const money = useCallback(
     (amount: number, currency: string) =>
       // Western digits in Arabic too, so amounts match the times and minutes printed next to them.
-      new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-SA', { style: 'currency', currency }).format(amount),
+      new Intl.NumberFormat(numberLocale(lang), { style: 'currency', currency }).format(amount),
     [lang],
   );
 
-  return <I18nContext.Provider value={{ lang, setLang, t, name, money }}>{children}</I18nContext.Provider>;
+  const num = useCallback((n: number) => new Intl.NumberFormat(numberLocale(lang)).format(n), [lang]);
+  const pct = useCallback(
+    (value: number) => new Intl.NumberFormat(numberLocale(lang), { style: 'percent', maximumFractionDigits: 1 }).format(value / 100),
+    [lang],
+  );
+
+  return <I18nContext.Provider value={{ lang, setLang, t, name, money, num, pct }}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18n {

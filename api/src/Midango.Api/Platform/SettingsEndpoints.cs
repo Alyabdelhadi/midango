@@ -30,7 +30,7 @@ public static class SettingsEndpoints
             if (input.NoShowLimit is < 1 or > 10) return ApiErrors.Fail(400, "The no-show limit must be between 1 and 10.");
             if (input.NoShowWindowDays is < 7 or > 180) return ApiErrors.Fail(400, "Count no-shows over 7 to 180 days.");
             if (input.LimitedUpcomingBookings is < 0 or > 5) return ApiErrors.Fail(400, "Allow between 0 and 5 upcoming bookings while limited.");
-            if (input.PointsPerSar is < 0 or > 100) return ApiErrors.Fail(400, "Give between 0 and 100 points per SAR.");
+            if (input.PointsPerSar is < 0 or > 100) return ApiErrors.Fail(400, "Give between 0 and 100 points per 1.00 paid.");
             if (input.SilverGames is < 1 or > 500 || input.GoldGames is < 1 or > 500)
                 return ApiErrors.Fail(400, "Tiers need between 1 and 500 games.");
             if (input.GoldGames <= input.SilverGames) return ApiErrors.Fail(400, "Gold must need more games than Silver.");
@@ -38,7 +38,7 @@ public static class SettingsEndpoints
                 return ApiErrors.Fail(400, "Tier multipliers must be between 1 and 5.");
             if (input.TierWindowDays is < 7 or > 365) return ApiErrors.Fail(400, "Count games over 7 to 365 days.");
             if (input.PointsPerRedeemStep is < 1 or > 100_000) return ApiErrors.Fail(400, "Points per step must be between 1 and 100,000.");
-            if (input.SarPerRedeemStep is <= 0 or > 1000) return ApiErrors.Fail(400, "Each step must be worth more than SAR 0 and at most SAR 1,000.");
+            if (input.SarPerRedeemStep is <= 0 or > 1000) return ApiErrors.Fail(400, "Each step must be worth more than 0 and at most 1,000.");
             if (input.MaxRedeemPercent is < 0 or > 100) return ApiErrors.Fail(400, "Points can cover between 0 and 100% of the amount.");
 
             var settings = await db.PlatformSettings.SingleAsync(ct);

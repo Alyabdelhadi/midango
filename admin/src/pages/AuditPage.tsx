@@ -1,3 +1,4 @@
+import { dateLocale } from '../lib/locale';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ListToolbar } from '../components/ListToolbar';
@@ -78,7 +79,7 @@ function AuditTable(props: { q: string; page: number; setPage: (p: number) => vo
   const list = useLoad(() =>
     api<Paged<AuditEntry>>(`/admin/audit?page=${props.page}${props.q ? `&q=${encodeURIComponent(props.q)}` : ''}`),
   );
-  const when = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  const when = new Intl.DateTimeFormat(dateLocale(lang), { dateStyle: 'medium', timeStyle: 'short' });
   const { onCount } = props;
   useEffect(() => {
     if (list.data) onCount({ shown: list.data.items.length, total: list.data.total });

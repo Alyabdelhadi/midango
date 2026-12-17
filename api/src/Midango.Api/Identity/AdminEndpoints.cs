@@ -8,7 +8,17 @@ namespace Midango.Api.Identity;
 
 public static class AdminEndpoints
 {
-    public sealed record CreateVenueBody(string? NameEn, string? NameAr);
+    public sealed record CreateVenueBody(string? NameEn, string? NameAr, string? Market);
+
+    /// Where a venue operates decides its money, clock and tax. Set once, when the venue is created:
+    /// changing currency later would mix currencies in its bookings and statements.
+    public static readonly IReadOnlyDictionary<string, (string Currency, string TimeZone, decimal Vat)> Markets =
+        new Dictionary<string, (string, string, decimal)>
+        {
+            ["LB"] = ("USD", "Asia/Beirut", 11m),
+            ["SA"] = ("SAR", "Asia/Riyadh", 15m),
+            ["AE"] = ("AED", "Asia/Dubai", 5m),
+        };
     public sealed record VenueSummary(Guid Id, string NameEn, string NameAr, bool Published, bool Suspended);
     public sealed record CreateVenueStaffBody(string? Email, string? DisplayName, StaffRole Role, string? TemporaryPassword);
     public sealed record CreateDeskStaffBody(string? Email, string? DisplayName, string? TemporaryPassword);
@@ -33,7 +43,14 @@ public static class AdminEndpoints
             if (string.IsNullOrEmpty(nameEn) || string.IsNullOrEmpty(nameAr) || nameEn.Length > 120 || nameAr.Length > 120)
                 return ApiErrors.Fail(400, "Enter the venue name in English and Arabic, up to 120 characters each.");
 
-            var venue = new Venue { NameEn = nameEn, NameAr = nameAr };
+            if (!Markets.TryGetValue(body.Market ?? "LB", out var market))
+                return ApiErrors.Fail(400, "Choose where the venue operates.");
+
+            var venue = new Venue
+            {
+                NameEn = nameEn, NameAr = nameAr,
+                CurrencyCode = market.Currency, TimeZoneId = market.TimeZone, VatPercent = market.Vat,
+            };
             db.Venues.Add(venue);
             await db.SaveChangesAsync(ct);
             return Results.Json(new VenueSummary(venue.Id, venue.NameEn, venue.NameAr, false, false), statusCode: 201);
