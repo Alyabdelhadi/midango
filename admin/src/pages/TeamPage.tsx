@@ -82,7 +82,9 @@ export function TeamPage() {
                         </span>
                         <span>
                           {m.displayName} {self && <span className="muted">({t('you')})</span>}
-                          <small>{m.email}</small>
+                          <small>
+                            <bdi dir="ltr">{m.email}</bdi>
+                          </small>
                         </span>
                       </span>
                     </th>

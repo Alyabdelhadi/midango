@@ -20,6 +20,8 @@ type I18n = {
   num: (n: number) => string;
   /** A percentage given as 0–100: "12.5%". */
   pct: (value: number) => string;
+  /** Items as one list in the interface language: "A, B, C" / "أ، ب، ج". */
+  list: (items: string[]) => string;
 };
 
 const I18nContext = createContext<I18n | null>(null);
@@ -82,7 +84,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [lang],
   );
 
-  return <I18nContext.Provider value={{ lang, setLang, t, name, money, num, pct }}>{children}</I18nContext.Provider>;
+  const list = useCallback(
+    (items: string[]) => new Intl.ListFormat(lang, { style: 'short', type: 'unit' }).format(items),
+    [lang],
+  );
+
+  return <I18nContext.Provider value={{ lang, setLang, t, name, money, num, pct, list }}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18n {

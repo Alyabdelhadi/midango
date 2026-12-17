@@ -21,7 +21,7 @@ export function CourtsSection({
   /** Throws on failure so the dialog can show the error next to the form. */
   onSave: (courtId: string | null, input: CourtInput) => Promise<void>;
 }) {
-  const { t, name, money } = useI18n();
+  const { t, name, money, list } = useI18n();
   const [editing, setEditing] = useState<Court | 'new' | null>(null);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
@@ -31,7 +31,7 @@ export function CourtsSection({
       .map((id) => category?.features.find((f) => f.id === id))
       .filter((f) => f !== undefined)
       .map((f) => name(f));
-    return names.join(', ') || '—';
+    return list(names) || '—';
   };
 
   return (

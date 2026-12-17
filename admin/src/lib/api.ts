@@ -1,3 +1,4 @@
+import { serverErrorAr } from '../locales/serverErrors.ar';
 import { ar } from '../locales/ar';
 import { en } from '../locales/en';
 
@@ -125,15 +126,18 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-/** What the user reads. Server validation titles (4xx) are specific, so they are kept; everything
- *  else gets a message in the interface language.
- *  ponytail: 4xx titles stay English; add problem codes in the API if Arabic users need them translated. */
+/** What the user reads. Server validation titles (4xx) are specific, so they are kept, in Arabic from the
+ *  catalog when the interface is Arabic; everything else gets a message in the interface language. */
 export function errorText(error: unknown): string {
   const words = document.documentElement.lang === 'ar' ? ar : en;
   if (error instanceof ApiError) {
     if (error.status >= 500) return words.errServer;
     if (error.status === 403) return words.errForbidden;
-    if (error.message) return error.message;
+    if (error.message) {
+      if (words !== ar) return error.message;
+      // Not in the catalog yet: the English stays one isolated run so it isn't scrambled inside Arabic text.
+      return serverErrorAr(error.message) ?? `\u2068${error.message}\u2069`;
+    }
     return error.status === 404 ? words.errNotFound : words.errGeneric;
   }
   // fetch rejects with a TypeError when the network or the API is down.

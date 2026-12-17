@@ -21,7 +21,7 @@ const CATEGORY_FILTERS: [CategoryFilter, MessageKey][] = [
 ];
 
 export function CategoriesPage() {
-  const { t, name } = useI18n();
+  const { t, name, list: listOf } = useI18n();
   const categories = useLoad(() => api<Category[]>('/admin/categories'));
   const toast = useToast();
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
@@ -77,7 +77,7 @@ export function CategoriesPage() {
                 </td>
                 <td className="numeric">{category.durationsMinutes.map((m) => t('minutesShort', { m })).join(' · ')}</td>
                 <td className="numeric">{category.playersPerMatch}</td>
-                <td>{category.features.map((f) => name(f)).join(', ') || '—'}</td>
+                <td>{listOf(category.features.map((f) => name(f))) || '—'}</td>
                 <td>
                   <Pill tone={category.active ? 'success' : 'neutral'}>{category.active ? t('shownInApp') : t('hidden')}</Pill>
                 </td>

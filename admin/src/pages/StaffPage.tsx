@@ -89,7 +89,9 @@ export function StaffPage() {
             {shown.map((member) => (
               <tr key={member.id}>
                 <td>{member.displayName}</td>
-                <td dir="ltr">{member.email}</td>
+                <td>
+                  <bdi dir="ltr">{member.email}</bdi>
+                </td>
                 <td>{t(ROLE_KEY[member.role])}</td>
                 <td>
                   <Pill tone={member.active ? 'success' : 'neutral'}>{member.active ? t('active') : t('inactive')}</Pill>

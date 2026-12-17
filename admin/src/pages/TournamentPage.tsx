@@ -40,7 +40,7 @@ const GROUPS: [TeamStatus, MessageKey][] = [
  *  fixtures with results, and the teams with desk check-in. */
 export function TournamentPage() {
   const { id } = useParams();
-  const { t, lang, name, money } = useI18n();
+  const { t, lang, name, money, list } = useI18n();
   const { staff } = useAuth();
   const canManage = staff?.role === 'VenueManager';
   const tournament = useLoad(() => api<Tournament>(`/venue/tournaments/${id}`));
@@ -129,7 +129,7 @@ export function TournamentPage() {
             <span className="muted"> — {t(tr.format === 'Knockout' ? 'formatKnockoutHint' : 'formatRoundRobinHint')}</span>
           </dd>
           <dt>{t('courts')}</dt>
-          <dd>{tr.courts.map((c) => name(c)).join(', ')}</dd>
+          <dd>{list(tr.courts.map((c) => name(c)))}</dd>
           <dt>{t('teamSize')}</dt>
           <dd className="numeric">{tr.teamSize}</dd>
           <dt>{t('teams')}</dt>
@@ -289,7 +289,7 @@ function TeamsTable({
   onChanged: (updated: Tournament, message: string, undo?: () => Promise<Tournament>) => void;
   onError: (text: string) => void;
 }) {
-  const { t, money } = useI18n();
+  const { t, money, list } = useI18n();
   const [busy, setBusy] = useState(false);
   const [withdrawing, setWithdrawing] = useState<string>();
   const canWithdraw = (tr.status === 'Published' || tr.status === 'InProgress') && !tr.matches.some(hasResult);
@@ -339,7 +339,7 @@ function TeamsTable({
                   {team.captain.maskedPhone}
                 </bdi>
               </td>
-              <td>{team.members.join(', ')}</td>
+              <td>{list(team.members)}</td>
               <td>
                 {team.checkedInAt ? (
                   <Pill tone="success">{t('statusCheckedInAmount', { amount: money(team.cashCollected ?? tr.entryFee, tr.currency) })}</Pill>

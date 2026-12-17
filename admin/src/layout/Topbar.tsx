@@ -25,6 +25,9 @@ import type { MessageKey } from '../locales/en';
 import { useDropdown } from '../lib/useDropdown';
 import { initials, navFor, navMatch, opRoleOf, SUPPORT } from './nav';
 
+/** The shortcut hint matches the keyboard: ⌘K on a Mac, Ctrl K elsewhere (both work everywhere). */
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function Topbar() {
   const { staff } = useAuth();
   const { t } = useI18n();
@@ -60,7 +63,7 @@ export function Topbar() {
       <button type="button" className="topbar-search" onClick={() => setSearching(true)}>
         <Search aria-hidden size={16} />
         <span>{t('searchEverything')}</span>
-        <kbd>Ctrl K</kbd>
+        <kbd dir="ltr">{IS_MAC ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
       <div className="topbar-actions">
         <LanguageToggle />
@@ -115,7 +118,7 @@ function UserMenu() {
         <div className="dropdown-panel" role="menu">
           <div className="dropdown-head">
             <strong>{staff.displayName}</strong>
-            <span>{staff.email}</span>
+            <bdi dir="ltr">{staff.email}</bdi>
             <span className="mg-pill mg-pill--info">
               {t(staff.role === 'PlatformOperator' ? OP_ROLE_KEY[opRoleOf(staff)] : ROLE_KEY[staff.role])}
             </span>

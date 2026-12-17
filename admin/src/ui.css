@@ -155,7 +155,7 @@ kbd {
 .dropdown-panel--wide { width: 360px; max-width: calc(100vw - 32px); padding: 0; overflow: hidden; }
 .dropdown-head { display: grid; gap: 4px; justify-items: start; padding: 10px 10px 12px; border-block-end: 1px solid var(--mg-line); margin-block-end: 6px; }
 .dropdown-head strong { color: var(--mg-navy); }
-.dropdown-head span:not(.mg-pill) { font: var(--mg-text-caption); color: var(--mg-muted); }
+.dropdown-head span:not(.mg-pill), .dropdown-head bdi { font: var(--mg-text-caption); color: var(--mg-muted); }
 .dropdown-item {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--mg-radius);
   background: none; color: var(--mg-slate); font: var(--mg-text-label); cursor: pointer; text-align: start;
@@ -796,3 +796,6 @@ details[open] summary { margin-bottom: 8px; }
 .history-what { display: flex; align-items: center; gap: 8px; color: var(--mg-navy); font: var(--mg-text-label); }
 .history-tech summary { cursor: pointer; font: var(--mg-text-caption); color: var(--mg-muted); width: fit-content; }
 .history-tech code { font-size: 12px; color: var(--mg-slate); }
+
+/* Emails, phone numbers and links are typed left to right even in Arabic, but stay aligned with the form. */
+[dir='rtl'] input:is([type='email'], [type='tel'], [type='url']) { direction: ltr; text-align: right; }

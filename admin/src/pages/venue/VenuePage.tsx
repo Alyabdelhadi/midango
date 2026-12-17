@@ -16,7 +16,7 @@ import { MediaSection, type MediaChange } from './MediaSection';
 import { PublishPanel } from './PublishPanel';
 
 export function VenuePage({ canEdit }: { canEdit: boolean }) {
-  const { t, name } = useI18n();
+  const { t, name, list } = useI18n();
   const venue = useLoad(() => api<Venue>('/venue'));
   const categories = useLoad(() => api<Category[]>('/categories'));
   const toast = useToast();
@@ -33,7 +33,7 @@ export function VenuePage({ canEdit }: { canEdit: boolean }) {
     } catch (err) {
       const missing =
         err instanceof ApiError && err.missing
-          ? ` ${err.missing.map((m) => t(MISSING_KEY[m as MissingItem])).join(', ')}`
+          ? ` ${list(err.missing.map((m) => t(MISSING_KEY[m as MissingItem])))}`
           : '';
       toast.show('error', errorText(err) + missing);
     }
