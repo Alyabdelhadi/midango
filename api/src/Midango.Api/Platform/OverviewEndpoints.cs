@@ -18,6 +18,11 @@ public static class OverviewEndpoints
         DateTimeOffset StartsAt, DateTimeOffset CreatedAt, BookingStatus Status, BookingSource Source, bool CheckedIn,
         decimal Total, string Currency);
 
+    /// Things someone should act on, shown first. Each links to a list in the admin.
+    public sealed record AttentionDto(
+        int LeadsWaiting, string UnpaidMonth, int UnpaidStatements, int ErrorsLast24h,
+        int LiveWithoutPhotos, int LiveWithoutManager);
+
     /// The same headline numbers for the period before, so the page can show the change.
     public sealed record PreviousDto(int BookingsMade, int NewCustomers, decimal Cash, int NoShowRatePercent);
 
@@ -30,7 +35,7 @@ public static class OverviewEndpoints
         int Played, int CheckIns, int NoShows, int NoShowRatePercent, IReadOnlyList<MoneyDto> Cash,
         int UpcomingBookings, int LeadsWaiting, PreviousDto Previous,
         IReadOnlyList<DayDto> Series, IReadOnlyList<TopVenueDto> TopVenues, IReadOnlyList<SportDto> BySport,
-        IReadOnlyList<RecentDto> Recent);
+        IReadOnlyList<RecentDto> Recent, AttentionDto Attention);
 
     private sealed record PlayedRow(Guid VenueId, DateTimeOffset StartsAt, BookingStatus Status, bool CheckedIn, string Currency, decimal Cash);
 
@@ -42,9 +47,15 @@ public static class OverviewEndpoints
         app.MapGet("/admin/overview", async (
             int? days, DateOnly? from, DateOnly? to, MidangoDb db, TimeProvider clock, CancellationToken ct) =>
         {
-            // ponytail: days are UTC calendar days across all venues; bucket per venue time zone if operators ask.
+            // Days are calendar days in the platform's time zone (the one most venues use), so "today" here
+            // matches the date the operator sees. ponytail: one zone for every venue; per-venue if markets mix.
             var now = clock.GetUtcNow();
-            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            var zoneId = await db.Venues.GroupBy(v => v.TimeZoneId).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefaultAsync(ct);
+            var zone = zoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var z) ? z : TimeZoneInfo.Utc;
+            DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(VenueClock.ToLocal(at, zone));
+            // Npgsql only takes UTC offsets in queries.
+            DateTimeOffset Midnight(DateOnly d) => VenueClock.ToInstant(d.ToDateTime(TimeOnly.MinValue), zone).ToUniversalTime();
+            var today = Day(now);
             DateOnly first, last;
             if (from is { } f && to is { } t)
             {
@@ -60,10 +71,10 @@ public static class OverviewEndpoints
                 (first, last) = (today.AddDays(1 - preset), today);
             }
             var span = last.DayNumber - first.DayNumber + 1;
-            var start = new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            var end = start.AddDays(span);
+            var start = Midnight(first);
+            var end = Midnight(last.AddDays(1));
             // The period before, the same length, for the change on each KPI.
-            var prevStart = start.AddDays(-span);
+            var prevStart = Midnight(first.AddDays(-span));
 
             // ponytail: rows are aggregated in memory; fine at current volume, move to GROUP BY if it grows.
             var made = await db.Bookings.AsNoTracking()
@@ -81,7 +92,6 @@ public static class OverviewEndpoints
                 ?? await db.Venues.GroupBy(v => v.CurrencyCode).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefaultAsync(ct)
                 ?? "USD";
 
-            static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
             var madeByDay = made.CountBy(b => Day(b.CreatedAt)).ToDictionary();
             var joinedByDay = joined.CountBy(Day).ToDictionary();
             var playedByDay = played.ToLookup(b => Day(b.StartsAt));
@@ -124,6 +134,17 @@ public static class OverviewEndpoints
                 b => b.Kind == BookingKind.Booking && b.CreatedAt >= prevStart && b.CreatedAt < start, ct);
             var prevJoined = await db.Customers.CountAsync(c => c.CreatedAt >= prevStart && c.CreatedAt < start, ct);
 
+            // Last month is the one that should be settled by now.
+            var lastMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-1);
+            var unpaid = (await AccountingEndpoints.RowsAsync(db, lastMonth, null, ct)).Count(r => r.PaidAt == null && r.Net != 0);
+            var live = db.Venues.Where(v => v.Published && !v.Suspended);
+            var attention = new AttentionDto(
+                await db.VenueLeads.CountAsync(l => l.ContactedAt == null, ct),
+                lastMonth.ToString("yyyy-MM"), unpaid,
+                await db.ErrorEntries.CountAsync(e => e.At >= now.AddHours(-24), ct),
+                await live.CountAsync(v => !db.VenuePhotos.Any(p => p.VenueId == v.Id), ct),
+                await live.CountAsync(v => !db.Staff.Any(s => s.VenueId == v.Id && s.Active && s.Role == StaffRole.VenueManager), ct));
+
             return Results.Ok(new OverviewDto(
                 span, first, last, mainCurrency,
                 venues.Count(v => v.Published && !v.Suspended), venues.Count(v => !v.Published && !v.Suspended),
@@ -136,7 +157,7 @@ public static class OverviewEndpoints
                 await db.Bookings.CountAsync(b => b.Kind == BookingKind.Booking && b.Status == BookingStatus.Confirmed && b.StartsAt > now, ct),
                 await db.VenueLeads.CountAsync(l => l.ContactedAt == null, ct),
                 new PreviousDto(prevMade, prevJoined, prevPlayed.Where(b => b.Currency == mainCurrency).Sum(b => b.Cash), NoShowRate(prevPlayed)),
-                series, top, bySport, recent));
+                series, top, bySport, recent, attention));
         }).RequireAuthorization(Policies.PlatformOperator);
     }
 

@@ -14,7 +14,7 @@ type I18n = {
   t: (key: MessageKey, vars?: Record<string, string | number>) => string;
   /** The name in the interface language, from any { nameEn, nameAr } record. */
   name: (item: { nameEn: string; nameAr: string }) => string;
-  /** Currency amount in the interface language, e.g. "$240.00" / "240.00 US$". */
+  /** Currency amount, e.g. "$240.00"; isolated as one unit inside Arabic text. */
   money: (amount: number, currency: string) => string;
   /** A count with separators: "1,250". */
   num: (n: number) => string;
@@ -68,7 +68,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const money = useCallback(
     (amount: number, currency: string) =>
       // Western digits in Arabic too, so amounts match the times and minutes printed next to them.
-      new Intl.NumberFormat(numberLocale(lang), { style: 'currency', currency }).format(amount),
+      // Arabic text would reorder "US$ 12.00" around the digits, so the amount is kept as one
+      // left-to-right unit (U+2066…U+2069), written the way it is on receipts: "$12.00", "SAR 240.00".
+      lang === 'ar'
+        ? `\u2066${new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount)}\u2069`
+        : new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount),
     [lang],
   );
 

@@ -25,7 +25,11 @@ const FILTERS: [PaidFilter, MessageKey][] = [
 
 export function AccountingPage() {
   const { t } = useI18n();
-  const [month, setMonth] = useState(() => localToday().slice(0, 7));
+  // ?month=2026-11 (the dashboard's "unpaid statements" link) opens that month.
+  const [month, setMonth] = useState(() => {
+    const asked = new URLSearchParams(window.location.search).get('month');
+    return asked && /^\d{4}-\d{2}$/.test(asked) ? asked : localToday().slice(0, 7);
+  });
   return (
     <div className="page">
       <PageHeader

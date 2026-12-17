@@ -511,6 +511,35 @@ input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; accent-
 .kpi-change--bad { color: var(--mg-error); }
 .sparkline { display: block; width: calc(100% + 36px); height: 48px; margin: 6px -18px 0; }
 
+/* Dashboard: numbers line up, extra currencies under the main one, and what needs action first. */
+.kpi-value, .legend-value, .meter-value, .health-facts dd { font-variant-numeric: tabular-nums; }
+.kpi-extra { font: var(--mg-text-caption); color: var(--mg-slate); }
+/* Time runs right to left in Arabic, like the charts below; the sparkline has no text to mirror. */
+[dir='rtl'] .sparkline { transform: scaleX(-1); }
+.chart-empty { display: grid; place-items: center; min-height: 180px; text-align: center; }
+.attention {
+  display: grid; gap: 10px; padding: 16px 18px;
+  background: var(--mg-white); border: 1px solid var(--mg-line); border-radius: 12px;
+}
+.attention-title { font: var(--mg-text-label); color: var(--mg-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
+:lang(ar) .attention-title { text-transform: none; letter-spacing: 0; }
+.attention-clear { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--mg-good); }
+.attention-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.attention-item {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px;
+  border-radius: 10px; color: var(--mg-navy); text-decoration: none; font: var(--mg-text-label);
+}
+.attention-item span { flex: 1; }
+.attention-item:hover { filter: brightness(0.97); }
+.attention-item:focus-visible { outline: 2px solid var(--mg-cyan-ink); outline-offset: 2px; }
+.attention-item--error { background: var(--mg-error-bg); }
+.attention-item--error svg:first-child { color: var(--mg-error); }
+.attention-item--warning { background: var(--mg-warning-bg); }
+.attention-item--warning svg:first-child { color: var(--mg-warning); }
+.attention-item--info { background: var(--mg-info-bg); }
+.attention-item--info svg:first-child { color: var(--mg-info); }
+.attention-go { color: var(--mg-muted); }
+
 .dash-row { display: grid; gap: 16px; align-items: start; }
 .dash-row--wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .dash-row--wide { grid-template-columns: minmax(0, 1fr); } }

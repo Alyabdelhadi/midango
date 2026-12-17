@@ -124,7 +124,8 @@ export function navFor(staff: Staff): { label: MessageKey; items: NavItem[] }[] 
 export function navMatch(staff: Staff, path: string) {
   for (const g of navFor(staff)) {
     const item = g.items.find((i) => path === i.to || path.startsWith(`${i.to}/`));
-    if (item) return { group: g.label, item };
+    // `single`: the section is just this page, so a "Section › Page" trail would only repeat it.
+    if (item) return { group: g.label, item, single: g.items.length === 1 };
   }
   return null;
 }

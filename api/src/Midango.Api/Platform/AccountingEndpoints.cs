@@ -37,7 +37,7 @@ public static class AccountingEndpoints
     }
 
     /// ponytail: months are UTC calendar months for every venue; bucket per venue time zone if a venue asks.
-    private static async Task<List<StatementRow>> RowsAsync(MidangoDb db, DateOnly month, Guid? onlyVenue, CancellationToken ct)
+    internal static async Task<List<StatementRow>> RowsAsync(MidangoDb db, DateOnly month, Guid? onlyVenue, CancellationToken ct)
     {
         var from = new DateTimeOffset(month.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var to = from.AddMonths(1);

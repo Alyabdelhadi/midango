@@ -596,6 +596,14 @@ export type Overview = {
   cash: { currency: string; amount: number }[];
   upcomingBookings: number;
   leadsWaiting: number;
+  attention: {
+    leadsWaiting: number;
+    unpaidMonth: string;
+    unpaidStatements: number;
+    errorsLast24h: number;
+    liveWithoutPhotos: number;
+    liveWithoutManager: number;
+  };
   previous: { bookingsMade: number; newCustomers: number; cash: number; noShowRatePercent: number };
   series: OverviewDay[];
   topVenues: { id: string; nameEn: string; nameAr: string; bookings: number; checkIns: number; noShows: number }[];

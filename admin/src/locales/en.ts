@@ -887,6 +887,17 @@ export const en = {
   marketLB: 'Lebanon · US dollar · VAT 11%',
   marketSA: 'Saudi Arabia · Saudi riyal · VAT 15%',
   marketAE: 'United Arab Emirates · UAE dirham · VAT 5%',
+  dashSubtitle: '{greeting} · {date}. Bookings, customers and cash across every venue.',
+  sameAsPrevious: 'Same as previous period',
+  pointsChange: '{n} pts',
+  noActivityInPeriod: 'No activity in this period yet.',
+  needsAttention: 'Needs attention',
+  allClear: 'All clear. Nothing needs action right now.',
+  attnErrors: '{count} server errors in the last 24 hours',
+  attnUnpaid: "{count} venues haven't settled last month",
+  attnLeads: '{count} venue requests waiting for a reply',
+  attnNoManager: '{count} live venues have no manager',
+  attnNoPhotos: '{count} live venues have no photos',
 };
 
 export type MessageKey = keyof typeof en;

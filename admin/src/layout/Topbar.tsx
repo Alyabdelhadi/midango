@@ -49,7 +49,7 @@ export function Topbar() {
   return (
     <header className="topbar">
       <nav className="crumbs" aria-label={t('breadcrumb')}>
-        {here && (
+        {here && !here.single && (
           <>
             <span>{t(here.group)}</span>
             <ChevronRight aria-hidden size={14} className="flip-rtl" />
