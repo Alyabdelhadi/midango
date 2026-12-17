@@ -899,5 +899,8 @@ export const ar: Record<MessageKey, string> = {
   attnUnpaid: 'منشآت لم تُسوِّ حساب الشهر الماضي: {count}',
   attnLeads: 'طلبات منشآت بانتظار الرد: {count}',
   attnNoManager: 'منشآت منشورة بلا مدير: {count}',
+  moreActionsFor: 'إجراءات أخرى لـ {name}',
+  listCapped: 'يُعرض أول {n} فقط. ابحث أو ضيّق التواريخ للوصول إلى الباقي.',
+  listCappedNoDates: 'يُعرض أحدث {n} فقط. ابحث للوصول إلى الأقدم.',
   attnNoPhotos: 'منشآت منشورة بلا صور: {count}',
 };

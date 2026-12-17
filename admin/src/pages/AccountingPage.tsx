@@ -1,3 +1,4 @@
+import { useSort } from '../components/SortTh';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../components/Button';
@@ -56,17 +57,29 @@ function StatementView({ month }: { month: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const ask = useConfirm();
 
-  if (res.error) return <Notice tone="error">{res.error}</Notice>;
-  if (!res.data) return <p className="page-loading">{t('loading')}</p>;
-  const s = res.data;
-  // "Unpaid" means money is actually owed; most owed first, so the ones to chase lead the list.
-  const shown = s.rows
-    .filter(
+  // "Unpaid" means money is actually owed. Biggest balance owed to Midango first, so the ones to chase lead the list.
+  const { sorted, th } = useSort(
+    res.data?.rows.filter(
       (r) =>
         matches(`${r.nameEn} ${r.nameAr}`, q) &&
         (filter === 'all' || (filter === 'paid' ? r.paidAt !== null : r.paidAt === null && r.net !== 0)),
-    )
-    .sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || a.nameEn.localeCompare(b.nameEn));
+    ),
+    {
+      venue: (r) => name(r),
+      bookings: (r) => r.bookings,
+      cash: (r) => r.cash,
+      fee: (r) => r.fee,
+      points: (r) => r.pointsOwed,
+      net: (r) => r.net,
+      status: (r) => (r.paidAt ? 1 : 0),
+    },
+    ['net', 'desc'],
+  );
+
+  if (res.error) return <Notice tone="error">{res.error}</Notice>;
+  if (!res.data || !sorted) return <p className="page-loading">{t('loading')}</p>;
+  const s = res.data;
+  const shown = sorted;
 
   async function setPaid(row: StatementRow, paid: boolean) {
     setBusyId(row.venueId);
@@ -123,24 +136,14 @@ function StatementView({ month }: { month: string }) {
             <table className="mg-table">
               <thead>
                 <tr>
-                  <th scope="col">{t('navVenue')}</th>
+                  {th('venue', t('navVenue'))}
                   <th scope="col">{t('plan')}</th>
-                  <th scope="col" className="numeric">
-                    {t('tileBookings')}
-                  </th>
-                  <th scope="col" className="numeric">
-                    {t('tileCashCollected')}
-                  </th>
-                  <th scope="col" className="numeric">
-                    {t('fee')}
-                  </th>
-                  <th scope="col" className="numeric">
-                    {t('tilePointsOwed')}
-                  </th>
-                  <th scope="col" className="numeric">
-                    {t('net')}
-                  </th>
-                  <th scope="col">{t('status')}</th>
+                  {th('bookings', t('tileBookings'), true)}
+                  {th('cash', t('tileCashCollected'), true)}
+                  {th('fee', t('fee'), true)}
+                  {th('points', t('tilePointsOwed'), true)}
+                  {th('net', t('net'), true)}
+                  {th('status', t('status'))}
                   <th scope="col">
                     <span className="visually-hidden">{t('actions')}</span>
                   </th>

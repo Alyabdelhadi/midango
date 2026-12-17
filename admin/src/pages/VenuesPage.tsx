@@ -1,5 +1,4 @@
 import { dateLocale } from '../lib/locale';
-import { ImageIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../components/Button';
@@ -8,6 +7,8 @@ import { Field } from '../components/Field';
 import { ListToolbar, matches, useInitialQuery } from '../components/ListToolbar';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
+import { RowMenu } from '../components/RowMenu';
+import { useSort } from '../components/SortTh';
 import { Pill } from '../components/Pill';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -48,11 +49,16 @@ export function VenuesPage() {
   const list = venues.data;
   const [q, setQ] = useState(useInitialQuery());
   const [status, setStatus] = useState<VenueFilter>('all');
-  const shown = list?.filter(
+  const filtered = list?.filter(
     (v) =>
       matches(`${v.nameEn} ${v.nameAr}`, q) &&
       (status === 'all' ||
         (status === 'suspended' ? v.suspended : !v.suspended && v.published === (status === 'live'))),
+  );
+  const { sorted: shown, th } = useSort(
+    filtered,
+    { nameEn: (v) => v.nameEn, nameAr: (v) => v.nameAr, status: (v) => (v.suspended ? 2 : v.published ? 0 : 1) },
+    ['nameEn', 'asc'],
   );
 
   async function enterVenue(venue: VenueSummary) {
@@ -106,10 +112,10 @@ export function VenuesPage() {
         <table className="mg-table">
           <thead>
             <tr>
-              <th>{t('nameEn')}</th>
-              <th>{t('nameAr')}</th>
-              <th>{t('status')}</th>
-              <th>
+              {th('nameEn', t('nameEn'))}
+              {th('nameAr', t('nameAr'))}
+              {th('status', t('status'))}
+              <th scope="col">
                 <span className="visually-hidden">{t('actions')}</span>
               </th>
             </tr>
@@ -134,21 +140,16 @@ export function VenuesPage() {
                   >
                     {t('openVenue')}
                   </Button>
-                  {venue.suspended ? (
-                    <Button variant="text" disabled={busyId === venue.id} onClick={() => void setSuspended(venue, false)}>
-                      {t('unsuspend')}
-                    </Button>
-                  ) : (
-                    <Button variant="text" disabled={busyId === venue.id} onClick={() => setSuspending(venue)}>
-                      {t('suspend')}
-                    </Button>
-                  )}
-                  <Button variant="text" onClick={() => setMediaFor(venue)}>
-                    <ImageIcon size={16} aria-hidden="true" /> {t('photos')}
-                  </Button>
-                  <Button variant="text" onClick={() => setManagerFor(venue)}>
-                    {t('addManager')}
-                  </Button>
+                  <RowMenu
+                    label={name(venue)}
+                    items={[
+                      { label: t('photos'), onSelect: () => setMediaFor(venue) },
+                      { label: t('addManager'), onSelect: () => setManagerFor(venue) },
+                      venue.suspended
+                        ? { label: t('unsuspend'), disabled: busyId === venue.id, onSelect: () => void setSuspended(venue, false) }
+                        : { label: t('suspend'), danger: true, disabled: busyId === venue.id, onSelect: () => setSuspending(venue) },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}

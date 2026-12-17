@@ -1,3 +1,4 @@
+import { useSort } from '../components/SortTh';
 import { dateLocale } from '../lib/locale';
 import { useState } from 'react';
 import { Button } from '../components/Button';
@@ -25,10 +26,21 @@ export function LeadsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [q, setQ] = useState(useInitialQuery());
   const [state, setState] = useState<LeadFilter>('all');
-  const shown = leads.data?.filter(
+  const filtered = leads.data?.filter(
     (l) =>
       matches(`${l.venueName} ${l.contactName} ${l.city} ${l.phone}`, q) &&
       (state === 'all' || (l.contactedAt === null) === (state === 'waiting')),
+  );
+  const { sorted: shown, th } = useSort(
+    filtered,
+    {
+      received: (l) => l.createdAt,
+      venue: (l) => l.venueName,
+      contact: (l) => l.contactName,
+      courts: (l) => l.courts,
+      status: (l) => (l.contactedAt ? 1 : 0),
+    },
+    ['received', 'desc'],
   );
 
   async function toggle(lead: VenueLead) {
@@ -69,6 +81,8 @@ export function LeadsPage() {
           total={leads.data.length}
         />
       )}
+      {/* The API returns the latest 200 (LeadEndpoints, Take(200)). */}
+      {leads.data && leads.data.length >= 200 && <Notice tone="info">{t('listCappedNoDates', { n: 200 })}</Notice>}
       {leads.error ? (
         <Notice tone="error">{leads.error}</Notice>
       ) : !leads.data ? (
@@ -81,12 +95,12 @@ export function LeadsPage() {
         <table className="mg-table">
           <thead>
             <tr>
-              <th>{t('leadReceived')}</th>
-              <th>{t('leadVenue')}</th>
-              <th>{t('leadContact')}</th>
-              <th className="numeric">{t('leadCourts')}</th>
-              <th>{t('leadMessage')}</th>
-              <th>{t('status')}</th>
+              {th('received', t('leadReceived'), true)}
+              {th('venue', t('leadVenue'))}
+              {th('contact', t('leadContact'))}
+              {th('courts', t('leadCourts'), true)}
+              <th scope="col">{t('leadMessage')}</th>
+              {th('status', t('status'))}
             </tr>
           </thead>
           <tbody>

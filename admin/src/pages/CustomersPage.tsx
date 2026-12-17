@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from 'react';
-import { Button } from '../components/Button';
+import { useState } from 'react';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
@@ -9,29 +8,25 @@ import { clock, dayOf, formatDay } from '../lib/time';
 import type { VenueCustomer } from '../lib/types';
 import { useLoad } from '../lib/useLoad';
 import { useInitialQuery } from '../components/ListToolbar';
+import { useSort } from '../components/SortTh';
+import { useDebounced } from '../lib/useDebounced';
+
+/** The API returns at most this many (VenueInsightEndpoints, Take(200)), most recent first. */
+const CUSTOMERS_CAP = 200;
 
 export function CustomersPage() {
   const { t } = useI18n();
-  const initial = useInitialQuery();
-  const [term, setTerm] = useState(initial);
-  const [q, setQ] = useState(initial);
-
-  function search(e: FormEvent) {
-    e.preventDefault();
-    setQ(term.trim());
-  }
+  const [term, setTerm] = useState(useInitialQuery());
+  const q = useDebounced(term.trim());
 
   return (
     <div className="page">
       <PageHeader title={t('navCustomers')} />
       <p className="page-intro">{t('customersIntro')}</p>
-      <form className="search-form" onSubmit={search} role="search">
+      <form className="search-form" onSubmit={(e) => e.preventDefault()} role="search">
         <Field label={t('search')} hint={t('searchCustomersHint')}>
           <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} />
         </Field>
-        <Button type="submit" variant="secondary">
-          {t('search')}
-        </Button>
       </form>
       <CustomersTable key={q} q={q} />
     </div>
@@ -41,25 +36,38 @@ export function CustomersPage() {
 function CustomersTable({ q }: { q: string }) {
   const { t, lang } = useI18n();
   const list = useLoad(() => api<VenueCustomer[]>(`/venue/customers${q ? `?q=${encodeURIComponent(q)}` : ''}`));
+  const { sorted, th } = useSort(
+    list.data,
+    {
+      customer: (c) => c.name,
+      bookings: (c) => c.bookings,
+      cancellations: (c) => c.cancellations,
+      noShows: (c) => c.noShows,
+      last: (c) => c.lastBookingAt,
+    },
+    ['last', 'desc'],
+  );
 
   if (list.error) return <Notice tone="error">{list.error}</Notice>;
-  if (!list.data) return <p className="page-loading">{t('loading')}</p>;
-  if (list.data.length === 0) return <p className="empty">{t('noCustomers')}</p>;
+  if (!sorted) return <p className="page-loading">{t('loading')}</p>;
+  if (sorted.length === 0) return <p className="empty">{t('noCustomers')}</p>;
 
   return (
+    <>
+    {sorted.length >= CUSTOMERS_CAP && <Notice tone="info">{t('listCappedNoDates', { n: CUSTOMERS_CAP })}</Notice>}
     <table className="mg-table">
       <thead>
         <tr>
-          <th>{t('customer')}</th>
-          <th>{t('phone')}</th>
-          <th className="numeric">{t('navBookings')}</th>
-          <th className="numeric">{t('cancellations')}</th>
-          <th className="numeric">{t('tileNoShows')}</th>
-          <th>{t('lastBooking')}</th>
+          {th('customer', t('customer'))}
+          <th scope="col">{t('phone')}</th>
+          {th('bookings', t('navBookings'), true)}
+          {th('cancellations', t('cancellations'), true)}
+          {th('noShows', t('tileNoShows'), true)}
+          {th('last', t('lastBooking'), true)}
         </tr>
       </thead>
       <tbody>
-        {list.data.map((c) => (
+        {sorted.map((c) => (
           <tr key={c.id}>
             <td>{c.name ?? <span className="muted">{t('noName')}</span>}</td>
             <td>
@@ -75,5 +83,6 @@ function CustomersTable({ q }: { q: string }) {
         ))}
       </tbody>
     </table>
+    </>
   );
 }

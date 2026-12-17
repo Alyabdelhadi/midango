@@ -1,5 +1,7 @@
+import { useSort } from '../components/SortTh';
+import { useDebounced } from '../lib/useDebounced';
 import { useSearchParams } from 'react-router';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { BookingStatusPill } from '../components/BookingStatusPill';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
@@ -46,7 +48,7 @@ function BookingsView({ today }: { today: string }) {
   const [from, setFrom] = useState(params.get('from') ?? today);
   const [to, setTo] = useState(params.get('to') ?? addDays(today, 6));
   const [term, setTerm] = useState(initial);
-  const [q, setQ] = useState(initial);
+  const q = useDebounced(term.trim());
 
   const range: [string, string] =
     filter === 'today'
@@ -62,11 +64,6 @@ function BookingsView({ today }: { today: string }) {
     ...(filter === 'cancelled' ? { status: 'Cancelled' } : {}),
     ...(q ? { q } : {}),
   }).toString();
-
-  function search(e: FormEvent) {
-    e.preventDefault();
-    setQ(term.trim());
-  }
 
   return (
     <div className="page">
@@ -91,44 +88,58 @@ function BookingsView({ today }: { today: string }) {
           </>
         )}
       </div>
-      <form className="search-form" onSubmit={search} role="search">
+      <form className="search-form" onSubmit={(e) => e.preventDefault()} role="search">
         <Field label={t('search')} hint={t('searchBookingsHint')}>
           <input type="search" value={term} onChange={(e) => setTerm(e.target.value)} />
         </Field>
-        <Button type="submit" variant="secondary">
-          {t('search')}
-        </Button>
       </form>
       <BookingsTable key={query} query={query} />
     </div>
   );
 }
 
+/** The API returns at most this many (StaffBookingEndpoints, Take(500)). */
+const BOOKINGS_CAP = 500;
+
 function BookingsTable({ query }: { query: string }) {
   const { t, lang, name, money } = useI18n();
   const list = useLoad(() => api<StaffBooking[]>(`/venue/bookings?${query}`));
   const toast = useToast();
   const [openId, setOpenId] = useState<string>();
+  const { sorted, th } = useSort(
+    list.data,
+    {
+      reference: (b) => b.reference,
+      time: (b) => b.startsAt,
+      court: (b) => name({ nameEn: b.courtNameEn, nameAr: b.courtNameAr }),
+      customer: (b) => b.customerName,
+      price: (b) => b.total,
+      status: (b) => b.status,
+      source: (b) => b.source,
+    },
+    ['time', 'asc'],
+  );
 
   if (list.error) return <Notice tone="error">{list.error}</Notice>;
-  if (!list.data) return <p className="page-loading">{t('loading')}</p>;
-  const rows = list.data;
+  if (!sorted) return <p className="page-loading">{t('loading')}</p>;
+  const rows = sorted;
 
   return (
     <>
+      {rows.length >= BOOKINGS_CAP && <Notice tone="info">{t('listCapped', { n: BOOKINGS_CAP })}</Notice>}
       {rows.length === 0 ? (
         <p className="empty">{t('noBookings')}</p>
       ) : (
         <table className="mg-table">
           <thead>
             <tr>
-              <th>{t('reference')}</th>
-              <th>{t('time')}</th>
-              <th>{t('court')}</th>
-              <th>{t('customer')}</th>
-              <th className="numeric">{t('price')}</th>
-              <th>{t('status')}</th>
-              <th>{t('source')}</th>
+              {th('reference', t('reference'))}
+              {th('time', t('time'))}
+              {th('court', t('court'))}
+              {th('customer', t('customer'))}
+              {th('price', t('price'), true)}
+              {th('status', t('status'))}
+              {th('source', t('source'))}
             </tr>
           </thead>
           <tbody>

@@ -276,7 +276,7 @@ code { font: 500 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 .card h2 { font: var(--mg-text-title-m); }
 .card > h2 + .page-intro, .card-head + .page-intro { margin-block-start: -10px; }
 /* A card whose table runs edge to edge, Zenith-style: heading padded, table flush. */
-.card--flush { padding: 20px 0 0; gap: 12px; overflow: hidden; }
+.card--flush { padding: 20px 0 0; gap: 12px; overflow: clip; }
 .card--flush > :not(.mg-table) { margin-inline: 20px; }
 .card--flush > .mg-table { border: 0; border-radius: 0; box-shadow: none; }
 .card-pad { padding-bottom: 20px; }
@@ -285,12 +285,14 @@ code { font: 500 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 /* Tables */
 .mg-table {
   position: relative; /* contains visually-hidden header text when the table scrolls on phones */
-  width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden;
+  /* No overflow clipping: it would break the sticky header and cut off row menus. Corners are rounded per cell below. */
+  width: 100%; border-collapse: separate; border-spacing: 0;
   background: var(--mg-white); border: 1px solid var(--mg-line); border-radius: 12px;
   box-shadow: 0 1px 2px rgb(var(--mg-shadow) / 0.04);
 }
 .mg-table th, .mg-table td { padding: 12px 16px; text-align: start; vertical-align: middle; border-block-start: 1px solid var(--mg-line); }
 .mg-table thead th {
+  position: sticky; top: 64px; z-index: 2; /* stays under the top bar while the list scrolls */
   border-block-start: 0; background: var(--mg-cloud);
   font: var(--mg-text-caption); letter-spacing: 0.05em; text-transform: uppercase; color: var(--mg-muted);
 }
@@ -298,7 +300,23 @@ code { font: 500 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 .mg-table tbody tr:hover > * { background: var(--mg-hover); }
 .mg-table tbody tr:first-child > * { border-block-start-color: var(--mg-line); }
 .mg-table caption + tbody tr:first-child > *, .mg-table > tbody:first-child tr:first-child > * { border-block-start: 0; }
-.mg-table .numeric { font: var(--mg-text-numeric); }
+.mg-table .numeric { font: var(--mg-text-numeric); font-variant-numeric: tabular-nums; }
+.mg-table > :first-child > tr:first-child > :first-child { border-start-start-radius: 11px; }
+.mg-table > :first-child > tr:first-child > :last-child { border-start-end-radius: 11px; }
+.mg-table > tbody:last-child > tr:last-child > :first-child { border-end-start-radius: 11px; }
+.mg-table > tbody:last-child > tr:last-child > :last-child { border-end-end-radius: 11px; }
+.sort-button {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer;
+}
+.sort-button svg { opacity: 0.45; }
+.sort-button:hover, .sort-button--on { color: var(--mg-navy); }
+.sort-button--on svg { opacity: 1; }
+.numeric .sort-button { flex-direction: row-reverse; }
+.row-menu { display: inline-block; vertical-align: middle; }
+.row-menu .dropdown-panel { min-width: 200px; }
+.dropdown-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.dropdown-item--danger { color: var(--mg-error); }
 /* Right-align numbers only where the header says the column is numeric, so header and cells always line up. */
 .mg-table:has(thead th.numeric) .numeric { text-align: end; }
 .mg-table tbody a { font-weight: 600; text-decoration: none; }
@@ -308,7 +326,11 @@ code { font: 500 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 .operator-log summary { cursor: pointer; color: var(--mg-slate); font: var(--mg-text-label); }
 .operator-log ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font: var(--mg-text-caption); color: var(--mg-slate); }
 .cell-icon { display: inline-flex; align-items: center; gap: 8px; }
-@media (max-width: 640px) { .mg-table { display: block; overflow-x: auto; } }
+/* Below the width where every column fits, the table scrolls sideways instead of pushing the page wider. */
+@media (max-width: 900px) {
+  .mg-table { display: block; overflow-x: auto; }
+  .mg-table thead th { position: static; }
+}
 
 /* Forms */
 .mg-field { display: grid; gap: 4px; min-width: 0; align-content: start; }

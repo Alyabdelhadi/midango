@@ -897,6 +897,9 @@ export const en = {
   attnUnpaid: "{count} venues haven't settled last month",
   attnLeads: '{count} venue requests waiting for a reply',
   attnNoManager: '{count} live venues have no manager',
+  moreActionsFor: 'More actions for {name}',
+  listCapped: 'Showing the first {n}. Search or narrow the dates to find the rest.',
+  listCappedNoDates: 'Showing the latest {n}. Search to find older ones.',
   attnNoPhotos: '{count} live venues have no photos',
 };
 
